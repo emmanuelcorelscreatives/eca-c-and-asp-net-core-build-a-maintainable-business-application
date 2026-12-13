@@ -1,0 +1,101 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 45: Usability and accessibility
+Resource: review-form-accessibility-patch.txt
+Purpose: Reference markup, validation messages, focus behavior, and focus styling used in the practical demonstration.
+
+FILE: Pages/Admin/Requests/Review.cshtml
+
+@if (TempData["StatusMessage"] is string statusMessage)
+{
+    <div class="alert alert-success" role="status">
+        @statusMessage
+    </div>
+}
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div id="validation-summary"
+         class="alert alert-danger"
+         tabindex="-1"
+         data-focus-on-error>
+        <p>Correct the following before submitting:</p>
+        <div asp-validation-summary="All"></div>
+    </div>
+}
+
+<form method="post" class="decision-form">
+    <div class="mb-3">
+        <label asp-for="Input.Reason" class="form-label"></label>
+        <p id="reason-hint" class="form-text">
+            Explain why you are approving or rejecting this request.
+        </p>
+        <textarea asp-for="Input.Reason"
+                  class="form-control"
+                  rows="5"
+                  aria-describedby="reason-hint Input_Reason-error"></textarea>
+        <span asp-validation-for="Input.Reason"
+              id="Input_Reason-error"
+              class="text-danger"></span>
+    </div>
+
+    <button type="submit"
+            asp-page-handler="Approve"
+            class="btn btn-success">
+        Approve request
+    </button>
+
+    <button type="submit"
+            asp-page-handler="Reject"
+            class="btn btn-danger">
+        Reject request
+    </button>
+
+    <a asp-page="./Details"
+       asp-route-id="@Model.RequestId"
+       class="btn btn-link">
+        Cancel and return to details
+    </a>
+</form>
+
+
+FILE: Pages/Admin/Requests/Review.cshtml.cs
+
+public sealed class DecisionInput
+{
+    [Display(Name = "Decision reason")]
+    [Required(ErrorMessage = "Enter a decision reason before approving or rejecting the request.")]
+    [StringLength(500, ErrorMessage = "Keep the decision reason to 500 characters or fewer.")]
+    public string Reason { get; set; } = string.Empty;
+}
+
+
+FILE: wwwroot/js/site.js
+
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelector("[data-focus-on-error]")?.focus();
+});
+
+
+FILE: wwwroot/css/site.css
+
+:where(a, button, input, select, textarea):focus-visible {
+    outline: 3px solid #0d6efd;
+    outline-offset: 3px;
+}
+
+REMOVE IF PRESENT
+
+:focus {
+    outline: none;
+}
+
+IMPLEMENTATION CHECKS
+
+1. Do not add positive "tabindex" values to normal links, fields, or buttons.
+2. Keep the form controls in the order in which the reviewer should encounter them.
+3. Preserve the existing "Approve" and "Reject" page handlers and server authorization rules.
+4. Confirm that "Input_Reason" is the generated textarea identifier before using it in "aria-describedby".
+5. Confirm that the validation summary is rendered only after an invalid response.
+6. Test an empty reason, an overlength reason, one approval, and one rejection with disposable data.
+7. Verify the result with Tab, Shift+Tab, Enter, and Space without using a pointer.
+
+Verified course plan date: 2026-11-04

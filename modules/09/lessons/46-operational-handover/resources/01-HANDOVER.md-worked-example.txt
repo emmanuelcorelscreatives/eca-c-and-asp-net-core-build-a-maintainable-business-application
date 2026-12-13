@@ -1,0 +1,98 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 46: Operational handover
+Resource: HANDOVER.md worked example
+Purpose: A complete local operating-guide example and a structured record for the actual hosted deployment.
+
+# Purchase-request application: operational handover
+
+## Purpose and scope
+This application supports purchase-request submission and staff review through an API and administrative interface. This guide is for the developer who configures, runs, diagnoses, backs up, recovers, and maintains it. The commands below describe a **worked local example**: `PurchaseRequests.sln`, `src/PurchaseRequests.Web/PurchaseRequests.Web.csproj`, `tests/PurchaseRequests.Tests/PurchaseRequests.Tests.csproj`, migrations in the web project, `ConnectionStrings:DefaultConnection`, and a SQLite database. Before using these instructions on another repository, replace those names with the actual project paths, configuration keys, migration project, and database provider. Hosted operation follows its approved deployment record; do not apply these local SQLite commands to a different hosted database.
+
+## Access and prerequisites
+- Repository access and permission to create a private directory beside the repository.
+- The .NET SDK required by the repository: check `global.json` if present, then compare with `dotnet --info`.
+- SQLite command-line tool `sqlite3` for the local backup and restore exercise.
+- An approved development identity for authenticated administrative pages; obtain access through the identity owner, not through this document.
+- If `.config/dotnet-tools.json` exists, restore its tools from the solution root with `dotnet tool restore`. Confirm that `dotnet ef` is available before using the migration command.
+- Confirm that the solution, web project, test project, and migrations directory named above exist. Run the following commands from the solution root.
+
+## Local configuration
+Create `purchase-requests-private` beside the repository, with a `backups` subdirectory. Keep the directory, database, restored copies, and backups out of source control; restrict access according to the data they contain. This example assumes the web project reads `ConnectionStrings:DefaultConnection` and uses SQLite. Confirm both in application configuration before proceeding.
+
+In PowerShell, for the current session:
+```
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:ConnectionStrings__DefaultConnection = 'Data Source=../purchase-requests-private/purchase-requests.db'
+```
+In a Bash-compatible shell, for the current session:
+```
+export ASPNETCORE_ENVIRONMENT=Development
+export ConnectionStrings__DefaultConnection='Data Source=../purchase-requests-private/purchase-requests.db'
+```
+The double underscore represents the separator in the nested configuration key. Do not commit credentials or databases. Obtain hosted secrets through the approved secret store and access process recorded below; do not put their values in this guide, screenshots, or tickets.
+
+## Build, prepare, run, and check the local copy
+From the solution root, restore tools if this repository has the manifest, run the suite, and apply existing migrations to the configured local database:
+```
+dotnet tool restore
+dotnet test PurchaseRequests.sln
+dotnet ef database update --project src/PurchaseRequests.Web/PurchaseRequests.Web.csproj --startup-project src/PurchaseRequests.Web/PurchaseRequests.Web.csproj
+```
+Start the web project in the same configured shell:
+```
+dotnet run --project src/PurchaseRequests.Web/PurchaseRequests.Web.csproj --no-launch-profile
+```
+Read the listening address from the application's output. Open that address, use an approved development identity if sign-in is required, and inspect a read-only purchase-request view. Record the observed address, environment, test outcome, migration outcome, and browser-check outcome in the operating record. Do not equate a passing test suite with a successful browser or database check.
+
+## Diagnose
+1. **Startup fails:** Preserve the command and error, excluding secret values. Check the SDK, selected environment, required configuration key, database path, filesystem permissions, and migration step.
+2. **A request fails:** Record time, route, response status, running artifact identifier, and correlation value if supplied. Search the configured request and exception log destination using that value. Do not copy request bodies or personal data into a ticket.
+3. **Access differs by identity:** Check whether sign-in succeeded and whether the approved test identity has the necessary role or ownership. Record the status without collecting credentials.
+4. **Database state is in question:** Confirm the connection points to the intended local file. For this SQLite example, inspect applied migration identifiers without changing data:
+```
+sqlite3 ../purchase-requests-private/purchase-requests.db "SELECT MigrationId FROM __EFMigrationsHistory ORDER BY MigrationId;"
+```
+If the database or history table is absent, inspect setup and configuration before drawing conclusions. For hosted incidents, use the actual log destination and database access procedure in the deployment record below.
+
+## Back up the local SQLite database
+Confirm the application's configured database path. Create `../purchase-requests-private/backups` and choose a destination filename that does not exist; `backup-001.db` is only an example. From the solution root:
+```
+sqlite3 ../purchase-requests-private/purchase-requests.db ".backup '../purchase-requests-private/backups/backup-001.db'"
+```
+Check that the destination file exists; record its source path, destination path, creation time, operator, and protected storage location. Do not overwrite an existing backup or substitute a casual copy of an in-use database file. Apply the approved retention and access rules to backup files.
+
+## Rehearse recovery on a separate local destination
+Choose a `restore-check.db` destination that does not contain a working database. Do not restore over `purchase-requests.db` during a rehearsal.
+```
+sqlite3 ../purchase-requests-private/restore-check.db ".restore '../purchase-requests-private/backups/backup-001.db'"
+sqlite3 ../purchase-requests-private/restore-check.db "PRAGMA integrity_check;"
+sqlite3 ../purchase-requests-private/restore-check.db "SELECT MigrationId FROM __EFMigrationsHistory ORDER BY MigrationId;"
+```
+`PRAGMA integrity_check;` should return `ok` when it finds no structural errors; record the actual result. Compare migration identifiers with the source and the intended application release. For an end-to-end recovery claim, run the restored copy with an isolated application configuration and complete a safe, read-only purchase-request check. Protect and dispose of the restored copy under the approved data-retention procedure. Record the exercise date, operator, result, and evidence location.
+
+## Failed-change response
+Stop the change and preserve the error and deployment record. Identify the running artifact, its configuration source, the database provider, and applied migrations. Contact the deployment and database owners before altering a shared environment. A previous application artifact is an option only when it is tested against the present database state. If a migration changed schema or data, use the rehearsed forward-fix or approved restore procedure; assess and explicitly decide what happens to writes since the backup. Do not blindly reverse a migration or overwrite the only live database. Before reopening service, confirm artifact, configuration, migration state, readiness, and a small read-only user journey. Record the decision, approver, actions, and observed result.
+
+## Routine maintenance
+| Task | When | Owner and evidence |
+| --- | --- | --- |
+| Review changes, migrations, test result, backup plan, and artifact | Before each release | Deployment owner; release record |
+| Review failed requests and readiness signals | Agreed operating interval and after incidents | Application operator; review record |
+| Check backup completion, access, and retention | Agreed backup interval | Database or backup owner; backup record |
+| Restore into an isolated environment and check application behavior | Agreed drill interval | Database and application owners; drill record |
+| Review access to application, logs, secrets, and backups | On role changes and scheduled access review | Access owner; access-review record |
+
+## Deployment operating record: fill from the tested target
+- Deployment environment and approved procedure: **to be supplied by deployment owner**.
+- Approved artifact source and way to identify the running version: **to be supplied by deployment owner**.
+- Hosted configuration and secret-store access procedure, without secret values: **to be supplied by access owner**.
+- Hosted database provider, migration procedure, and database owner: **to be supplied by database owner**.
+- Hosted request, exception, and readiness locations and access procedure: **to be supplied by application operator**.
+- Hosted backup method, protected location, schedule, retention, and restore authority: **to be supplied by database or backup owner**.
+- Tested hosted recovery or forward-fix procedure and evidence location: **to be supplied by deployment and database owners**.
+
+Do not treat these unfilled fields as hosted operating instructions. The next improvement to evaluate is an automated, monitored backup with a scheduled isolated restore drill.
+
+## Local handover rehearsal record
+Date and operator: ____  Repository revision: ____  SDK checked: ____  Tests: ____  Migration: ____  Application check: ____  Backup file and protected location: ____  Isolated restore and integrity result: ____  Application check against restored copy, if performed: ____  Evidence location, excluding secrets and sensitive data: ____  Open issues and owner: ____.
+
+Verified course plan date: 2026-11-04

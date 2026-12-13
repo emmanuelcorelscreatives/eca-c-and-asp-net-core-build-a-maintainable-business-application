@@ -1,0 +1,22 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 36: Guided build: Testing and maintainable design
+Resource: PurchaseRequests.Tests/ApprovalRulesTests.cs
+Purpose: Check the domain decision without starting a host or database.
+
+using PurchaseRequests.Api;
+
+namespace PurchaseRequests.Tests;
+
+public sealed class ApprovalRulesTests
+{
+    [Theory]
+    [InlineData("Submitted", true)]
+    [InlineData("Draft", false)]
+    public void Only_submitted_request_can_be_approved(
+        string status, bool expected)
+    {
+        var request = new PurchaseRequest { Status = status };
+        Assert.Equal(expected, ApprovalRules.CanApprove(request));
+    }
+}
+
+Verified course plan date: 2026-11-04

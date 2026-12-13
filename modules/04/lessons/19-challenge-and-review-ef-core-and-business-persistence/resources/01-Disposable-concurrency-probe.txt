@@ -1,0 +1,94 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 19: Challenge and review: EF Core and business persistence
+Resource: Disposable concurrency probe
+Purpose: Reproduce a silent overwrite, enable an EF Core concurrency token, and repeat the same competing-write check without altering the Stage 3 database.
+
+Run from a directory beside the Stage 3 project:
+
+dotnet new console -n ConcurrencyProbe
+dotnet add ConcurrencyProbe package Microsoft.EntityFrameworkCore.Sqlite
+
+If package compatibility requires a version, select one matching the Stage 3 project's EF Core major version. Replace ConcurrencyProbe/Program.cs with the following complete code. The concurrency mapping is intentionally commented out for the first run.
+
+using Microsoft.EntityFrameworkCore;
+
+var evidenceDirectory = Path.Combine(Directory.GetCurrentDirectory(), "concurrency-evidence");
+Directory.CreateDirectory(evidenceDirectory);
+var databasePath = Path.Combine(
+    evidenceDirectory,
+    $"probe-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid():N}.db");
+var options = new DbContextOptionsBuilder<ProbeDbContext>()
+    .UseSqlite($"Data Source={databasePath}")
+    .Options;
+
+await using (var setup = new ProbeDbContext(options))
+{
+    await setup.Database.EnsureCreatedAsync();
+    setup.Requests.Add(new PurchaseRequest
+    {
+        Id = 1,
+        Decision = "Pending",
+        Version = Guid.NewGuid()
+    });
+    await setup.SaveChangesAsync();
+}
+
+await using var first = new ProbeDbContext(options);
+await using var second = new ProbeDbContext(options);
+var firstCopy = await first.Requests.SingleAsync(x => x.Id == 1);
+var secondCopy = await second.Requests.SingleAsync(x => x.Id == 1);
+Console.WriteLine($"Both loaded the same version: {firstCopy.Version == secondCopy.Version}");
+
+firstCopy.Decision = "Approved";
+firstCopy.Version = Guid.NewGuid();
+await first.SaveChangesAsync();
+
+secondCopy.Decision = "Rejected";
+secondCopy.Version = Guid.NewGuid();
+var conflictDetected = false;
+try
+{
+    await second.SaveChangesAsync();
+}
+catch (DbUpdateConcurrencyException)
+{
+    conflictDetected = true;
+}
+
+await using var check = new ProbeDbContext(options);
+var stored = await check.Requests.AsNoTracking().SingleAsync(x => x.Id == 1);
+var passed = conflictDetected && stored.Decision == "Approved";
+Console.WriteLine($"Conflict detected: {conflictDetected}");
+Console.WriteLine($"Stored decision: {stored.Decision}");
+Console.WriteLine($"Probe database: {databasePath}");
+Console.WriteLine(passed ? "PASS" : "FAIL");
+if (!passed) Environment.ExitCode = 1;
+
+public sealed class PurchaseRequest
+{
+    public int Id { get; set; }
+    public string Decision { get; set; } = "Pending";
+    public Guid Version { get; set; }
+}
+
+public sealed class ProbeDbContext(DbContextOptions<ProbeDbContext> options) : DbContext(options)
+{
+    public DbSet<PurchaseRequest> Requests => Set<PurchaseRequest>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        builder.Entity<PurchaseRequest>().HasKey(x => x.Id);
+        // builder.Entity<PurchaseRequest>().Property(x => x.Version).IsConcurrencyToken();
+    }
+}
+
+First run:
+
+dotnet run --project ConcurrencyProbe
+
+Retain the actual output and database path. Remove the leading // from the IsConcurrencyToken line, without changing the reads or saves. Run again:
+
+dotnet run --project ConcurrencyProbe
+
+Retain this second output and its different database path. EnsureCreatedAsync is confined to this disposable probe; use the existing migrations process for the Stage 3 application.
+
+Verified course plan date: 2026-11-04

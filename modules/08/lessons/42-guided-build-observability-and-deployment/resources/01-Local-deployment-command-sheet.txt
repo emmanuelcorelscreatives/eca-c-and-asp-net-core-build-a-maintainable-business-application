@@ -1,0 +1,64 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 42: Guided build: Observability and deployment
+Resource: Local deployment command sheet
+Purpose: Provide the ordered Bash commands for the demonstrated local Linux deployment and controlled port-configuration recovery.
+
+Run from the repository root in one Bash session. Replace PROJECT, DLL, route paths, and the connection-string variable name where your application uses different names. Use only a local test database. Stop if tests, publish, migration inspection, version matching, or the smoke test fails.
+
+PROJECT=src/PurchaseRequests.Web/PurchaseRequests.Web.csproj
+DLL=PurchaseRequests.Web.dll
+READY_PATH=/health/ready
+VERSION_PATH=/version
+BASE=http://127.0.0.1:5187
+dotnet test -c Release
+git status --short
+REV=$(git rev-parse --short HEAD)
+RELEASE=1.0.0+$REV
+RELEASE_DIR=$PWD/out/releases/$RELEASE
+EVIDENCE=$PWD/out/evidence/$RELEASE
+mkdir -p "$RELEASE_DIR" "$EVIDENCE"
+dotnet publish "$PROJECT" -c Release -o "$RELEASE_DIR" -p:Version=1.0.0 -p:InformationalVersion="$RELEASE"
+test -f "$RELEASE_DIR/$DLL"
+sha256sum "$RELEASE_DIR/$DLL" | tee "$EVIDENCE/artifact.sha256"
+
+export ASPNETCORE_ENVIRONMENT=Production
+export DOTNET_ENVIRONMENT=Production
+export ASPNETCORE_URLS=http://127.0.0.1:5187
+read -rsp 'Local test database connection: ' ConnectionStrings__DefaultConnection; echo
+export ConnectionStrings__DefaultConnection
+dotnet ef migrations list --project "$PROJECT" --startup-project "$PROJECT" | tee "$EVIDENCE/migrations-before.txt"
+
+If migrations are pending, stop here. Apply only the reviewed migration artifact using your established recovery procedure; then list migrations again before starting the application.
+
+dotnet "$RELEASE_DIR/$DLL" >"$EVIDENCE/working.log" 2>&1 &
+APP_PID=$!
+kill -0 "$APP_PID"
+curl -sS -D "$EVIDENCE/ready.headers" -o "$EVIDENCE/ready.body" -w '%{http_code}\n' "$BASE$READY_PATH"
+curl -fsS "$BASE$VERSION_PATH" | tee "$EVIDENCE/version.txt"
+grep -F "$RELEASE" "$EVIDENCE/version.txt"
+
+Complete and record the authenticated purchase-request smoke test in the existing browser interface. Inspect and redact relevant structured logs before retaining excerpts.
+
+kill "$APP_PID"
+wait "$APP_PID" || true
+export ASPNETCORE_URLS=http://127.0.0.1:5188
+dotnet "$RELEASE_DIR/$DLL" >"$EVIDENCE/wrong-port.log" 2>&1 &
+BAD_PID=$!
+curl -sS -o "$EVIDENCE/failure.body" -w '%{http_code}\n' "$BASE$READY_PATH" >"$EVIDENCE/failure.status" 2>"$EVIDENCE/failure.error"
+cat "$EVIDENCE/failure.status" "$EVIDENCE/failure.error"
+curl -sS -D "$EVIDENCE/wrong-port.headers" -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:5188$READY_PATH"
+tail -n 20 "$EVIDENCE/wrong-port.log"
+
+kill "$BAD_PID"
+wait "$BAD_PID" || true
+export ASPNETCORE_URLS=http://127.0.0.1:5187
+dotnet "$RELEASE_DIR/$DLL" >"$EVIDENCE/recovered.log" 2>&1 &
+RECOVERED_PID=$!
+curl -sS -D "$EVIDENCE/recovered-ready.headers" -o "$EVIDENCE/recovered-ready.body" -w '%{http_code}\n' "$BASE$READY_PATH"
+curl -fsS "$BASE$VERSION_PATH" | tee "$EVIDENCE/recovered-version.txt"
+grep -F "$RELEASE" "$EVIDENCE/recovered-version.txt"
+sha256sum -c "$EVIDENCE/artifact.sha256"
+dotnet ef migrations list --project "$PROJECT" --startup-project "$PROJECT" | tee "$EVIDENCE/migrations-after.txt"
+
+Recheck the test request through the application. After recording the result, stop this local process with: kill "$RECOVERED_PID"; wait "$RECOVERED_PID" || true. Treat curl errors and non-success statuses as observations to investigate, not as successful checks.
+
+Verified course plan date: 2026-11-04

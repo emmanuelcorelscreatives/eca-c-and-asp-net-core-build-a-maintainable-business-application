@@ -1,0 +1,143 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 36: Guided build: Testing and maintainable design
+Resource: PurchaseRequests.Tests/WorkflowTests.cs
+Purpose: Exercise negative and positive validation, access, and stale-update behavior with independent data.
+
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using PurchaseRequests.Api;
+
+namespace PurchaseRequests.Tests;
+
+public sealed class WorkflowTests
+{
+    [Fact]
+    public async Task Blank_title_returns_field_error_without_saving()
+    {
+        using var factory = new TestAppFactory();
+        using var client = await factory.CreateReadyClientAsync();
+
+        var response = await client.PostAsJsonAsync("/requests", new { title = " " });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("\"Title\"", await response.Content.ReadAsStringAsync());
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(0, await db.Requests.CountAsync());
+    }
+
+    [Fact]
+    public async Task Valid_title_creates_request()
+    {
+        using var factory = new TestAppFactory();
+        using var client = await factory.CreateReadyClientAsync();
+
+        var response = await client.PostAsJsonAsync(
+            "/requests", new { title = "Office monitor" });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var saved = await db.Requests.SingleAsync();
+        Assert.Equal("Office monitor", saved.Title);
+    }
+
+    [Fact]
+    public async Task Missing_identity_and_requester_cannot_approve()
+    {
+        using var factory = new TestAppFactory();
+        using var client = await factory.CreateReadyClientAsync();
+        var id = Guid.NewGuid();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.Requests.Add(new PurchaseRequest
+            {
+                Id = id, Title = "Monitor", Status = "Submitted"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var path = $"/requests/{id}/approve";
+        var anonymous = await client.PostAsync(path, null);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Requester");
+        var requester = await client.PostAsync(path, null);
+        Assert.Equal(HttpStatusCode.Forbidden, requester.StatusCode);
+
+        using var check = factory.Services.CreateScope();
+        var stored = await check.ServiceProvider.GetRequiredService<AppDbContext>()
+            .Requests.SingleAsync(x => x.Id == id);
+        Assert.Equal("Submitted", stored.Status);
+    }
+
+    [Fact]
+    public async Task Approver_can_approve_submitted_request()
+    {
+        using var factory = new TestAppFactory();
+        using var client = await factory.CreateReadyClientAsync();
+        var id = Guid.NewGuid();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.Requests.Add(new PurchaseRequest
+            {
+                Id = id, Title = "Monitor", Status = "Submitted"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Approver");
+        var response = await client.PostAsync($"/requests/{id}/approve", null);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var check = factory.Services.CreateScope();
+        var stored = await check.ServiceProvider.GetRequiredService<AppDbContext>()
+            .Requests.SingleAsync(x => x.Id == id);
+        Assert.Equal("Approved", stored.Status);
+    }
+
+    [Fact]
+    public async Task Stale_update_does_not_replace_approved_request()
+    {
+        using var factory = new TestAppFactory();
+        using var client = await factory.CreateReadyClientAsync();
+        var id = Guid.NewGuid();
+        using (var seed = factory.Services.CreateScope())
+        {
+            var db = seed.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.Requests.Add(new PurchaseRequest
+            {
+                Id = id, Title = "Monitor", Status = "Submitted"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        using var firstScope = factory.Services.CreateScope();
+        using var staleScope = factory.Services.CreateScope();
+        var firstDb = firstScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var staleDb = staleScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var first = await firstDb.Requests.SingleAsync(x => x.Id == id);
+        var stale = await staleDb.Requests.SingleAsync(x => x.Id == id);
+        Assert.Equal(first.Version, stale.Version);
+
+        first.Status = "Approved";
+        first.Version = Guid.NewGuid();
+        await firstDb.SaveChangesAsync();
+
+        stale.Status = "Rejected";
+        stale.Version = Guid.NewGuid();
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(
+            () => staleDb.SaveChangesAsync());
+
+        using var check = factory.Services.CreateScope();
+        var stored = await check.ServiceProvider.GetRequiredService<AppDbContext>()
+            .Requests.AsNoTracking().SingleAsync(x => x.Id == id);
+        Assert.Equal("Approved", stored.Status);
+        Assert.Equal(first.Version, stored.Version);
+    }
+}
+
+Verified course plan date: 2026-11-04

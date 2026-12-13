@@ -1,0 +1,86 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 11: Configuration
+Resource: Configuration practice files and verification record
+Purpose: Provide the complete example, command sequence, and a place to record observed startup behavior without storing a credential.
+
+Prerequisite: an installed .NET SDK with the ASP.NET Core empty web template. Primary terminal: PowerShell.
+
+Create and inspect the project:
+dotnet new web -n PurchaseConfigurationDemo
+cd PurchaseConfigurationDemo
+code .
+dotnet --version
+
+In appsettings.json, retain existing entries and add this top-level property, separating it from adjacent properties with a comma:
+"PurchasePolicy": {
+  "Currency": "USD",
+  "MaxLineItems": 25
+}
+
+In appsettings.Development.json, retain existing entries and add this top-level property:
+"PurchasePolicy": {
+  "MaxLineItems": 12
+}
+
+Replace Program.cs with this complete practice example if you prefer not to edit the template in stages:
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddOptions<PurchasePolicyOptions>()
+    .Bind(builder.Configuration.GetSection("PurchasePolicy"))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.Currency),
+        "PurchasePolicy:Currency is required.")
+    .Validate(options => options.MaxLineItems is >= 1 and <= 100,
+        "PurchasePolicy:MaxLineItems must be between 1 and 100.")
+    .ValidateOnStart();
+
+builder.Services.AddOptions<ApprovalProviderOptions>()
+    .Bind(builder.Configuration.GetSection("ApprovalProvider"))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.ApiKey),
+        "ApprovalProvider:ApiKey is required.")
+    .ValidateOnStart();
+
+var app = builder.Build();
+
+app.MapGet("/", () => "Hello World!");
+
+app.Run();
+
+public sealed class PurchasePolicyOptions
+{
+    public string? Currency { get; set; }
+    public int MaxLineItems { get; set; }
+}
+
+public sealed class ApprovalProviderOptions
+{
+    public string? ApiKey { get; set; }
+}
+
+PowerShell exercise, in order. Stop any successfully running app with Ctrl+C before the next run:
+$env:DOTNET_ENVIRONMENT="Development"
+dotnet run --no-launch-profile
+
+dotnet user-secrets init
+dotnet user-secrets set "ApprovalProvider:ApiKey" "local-example-not-a-real-key"
+dotnet run --no-launch-profile
+
+$env:PurchasePolicy__MaxLineItems="0"
+dotnet run --no-launch-profile
+
+Remove-Item Env:PurchasePolicy__MaxLineItems
+dotnet run --no-launch-profile
+
+The example key is fake. Do not replace it with a real credential in a shared command log or submission. On macOS or Linux, the corresponding shell operations are export DOTNET_ENVIRONMENT=Development, export PurchasePolicy__MaxLineItems=0, and unset PurchasePolicy__MaxLineItems.
+
+Fill in from your own run; do not record the key value:
+Operating system: ______
+Shell: ______
+dotnet --version output: ______
+Environment used: ______
+PurchasePolicy:Currency provider: ______
+PurchasePolicy:MaxLineItems provider after removing the override: ______
+ApprovalProvider:ApiKey provider, name only: ______
+Missing-key startup failure observed: ______
+Zero-value startup failure observed: ______
+Successful startup after removing override observed: ______
+
+Verified course plan date: 2026-11-04

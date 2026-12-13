@@ -1,0 +1,68 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 10: Middleware
+Resource: PipelineLab runnable example
+Purpose: A complete file and repeatable commands for practicing middleware order.
+
+Create the project:
+dotnet new web -n PipelineLab -f net10.0
+
+Replace PipelineLab/Program.cs with:
+
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+app.Use(async (context, next) =>
+{
+    var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
+    logger.LogInformation("Started {Method} {Path}",
+        context.Request.Method, context.Request.Path);
+
+    await next(context);
+
+    logger.LogInformation("Finished {Method} {Path} {StatusCode}",
+        context.Request.Method, context.Request.Path, context.Response.StatusCode);
+});
+
+app.UseExceptionHandler(errorApp =>
+{
+    errorApp.Run(async context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        await context.Response.WriteAsJsonAsync(new { error = "Unexpected failure" });
+    });
+});
+
+app.UseRouting();
+
+app.Use(async (context, next) =>
+{
+    var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
+    logger.LogInformation("Selected {Endpoint}",
+        context.GetEndpoint()?.DisplayName ?? "(none)");
+
+    if (context.Request.Path == "/probe/stop")
+    {
+        context.Response.StatusCode = StatusCodes.Status204NoContent;
+        return;
+    }
+
+    await next(context);
+});
+
+app.MapGet("/requests/{id:int}",
+    (int id) => Results.Ok(new { id, state = "Draft" }));
+app.MapGet("/probe/failure", () =>
+{
+    throw new InvalidOperationException("Pipeline probe");
+});
+
+app.Run();
+
+Run from the parent directory:
+dotnet run --project PipelineLab --no-launch-profile -- --urls http://localhost:5080
+
+In another terminal:
+curl -i http://localhost:5080/requests/42
+curl -i http://localhost:5080/probe/stop
+curl -i http://localhost:5080/probe/failure
+
+Verified course plan date: 2026-11-04

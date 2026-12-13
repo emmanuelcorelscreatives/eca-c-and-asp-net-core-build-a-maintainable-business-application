@@ -1,0 +1,112 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 15: Migrations
+Resource: Purchase-request migration lab
+Purpose: Reproduce the initial schema, representative older rows, reviewed migration, and both database checks.
+
+Use a terminal with the .NET 10 SDK and sqlite3 available.
+
+Create the lab:
+```sh
+dotnet new console -n PurchaseRequests.MigrationsLab --framework net10.0
+cd PurchaseRequests.MigrationsLab
+dotnet add package Microsoft.EntityFrameworkCore.Sqlite --version 10.0.0
+dotnet add package Microsoft.EntityFrameworkCore.Design --version 10.0.0
+dotnet new tool-manifest
+dotnet tool install dotnet-ef --version 10.0.0
+```
+
+Replace Program.cs with this initial model:
+```csharp
+using Microsoft.EntityFrameworkCore;
+
+Console.WriteLine("Migration lab");
+
+public class PurchaseRequest
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string RequesterDepartment { get; set; } = string.Empty;
+}
+
+public class PurchaseDbContext : DbContext
+{
+    public DbSet<PurchaseRequest> PurchaseRequests => Set<PurchaseRequest>();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder options)
+        => options.UseSqlite("Data Source=existing.db");
+}
+```
+
+Create the older schema and insert representative rows:
+```sh
+dotnet build
+dotnet ef migrations add InitialCreate
+dotnet ef database update InitialCreate --connection "Data Source=existing.db"
+sqlite3 existing.db "INSERT INTO PurchaseRequests (Title, RequesterDepartment) VALUES ('Monitor replacements', 'IT'), ('Warehouse labels', 'Operations');"
+sqlite3 existing.db "SELECT Id, Title, RequesterDepartment FROM PurchaseRequests ORDER BY Id;"
+```
+
+Add this property inside PurchaseRequest in Program.cs:
+```csharp
+public string DepartmentCode { get; set; } = string.Empty;
+```
+
+Generate, then review the new migration:
+```sh
+dotnet build
+dotnet ef migrations add AddDepartmentCode
+```
+
+In the generated AddDepartmentCode migration, replace its Up method with the following. Keep the generated Down method, which drops DepartmentCode. Do not change the generated designer file or model snapshot.
+```csharp
+protected override void Up(MigrationBuilder migrationBuilder)
+{
+    migrationBuilder.AddColumn<string>(
+        name: "DepartmentCode",
+        table: "PurchaseRequests",
+        type: "TEXT",
+        nullable: true);
+
+    migrationBuilder.Sql(
+        """
+        UPDATE "PurchaseRequests"
+        SET "DepartmentCode" = CASE "RequesterDepartment"
+            WHEN 'IT' THEN 'TECH'
+            WHEN 'Operations' THEN 'OPS'
+        END;
+        """);
+
+    migrationBuilder.AlterColumn<string>(
+        name: "DepartmentCode",
+        table: "PurchaseRequests",
+        type: "TEXT",
+        nullable: false,
+        oldClrType: typeof(string),
+        oldType: "TEXT",
+        oldNullable: true);
+}
+```
+
+Preflight: the count must be zero before applying the new migration. An unmapped department needs a deliberate mapping rather than a guessed code.
+```sh
+sqlite3 existing.db "SELECT COUNT(*) FROM PurchaseRequests WHERE RequesterDepartment NOT IN ('IT','Operations') OR RequesterDepartment IS NULL;"
+```
+
+Apply and inspect the existing-data path:
+```sh
+dotnet ef database update --connection "Data Source=existing.db"
+sqlite3 existing.db "SELECT Id, Title, RequesterDepartment, DepartmentCode FROM PurchaseRequests ORDER BY Id;"
+sqlite3 existing.db "PRAGMA table_info('PurchaseRequests');"
+sqlite3 existing.db "SELECT MigrationId, ProductVersion FROM __EFMigrationsHistory ORDER BY MigrationId;"
+```
+Confirm that both original rows retain their original fields; IT maps to TECH, Operations maps to OPS; DepartmentCode is required; and both migrations appear in history.
+
+Apply and inspect the clean-database path without first inserting rows into clean.db:
+```sh
+dotnet ef database update --connection "Data Source=clean.db"
+sqlite3 clean.db "PRAGMA table_info('PurchaseRequests');"
+sqlite3 clean.db "SELECT MigrationId, ProductVersion FROM __EFMigrationsHistory ORDER BY MigrationId;"
+dotnet ef migrations has-pending-model-changes
+```
+Confirm that the final schema requires DepartmentCode, both migrations appear in clean.db history, and the model has no pending changes. Run these commands from the project directory so the relative database filenames identify the intended files.
+
+Verified course plan date: 2026-11-04

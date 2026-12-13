@@ -1,0 +1,50 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 34: Test data
+Resource: Independent test data checklist
+Purpose: Use this checklist when creating or reviewing repeatable unit and integration test data.
+
+INDEPENDENT TEST DATA CHECKLIST
+
+Test ownership
+[ ] The test creates every business record required by its assertions.
+[ ] The test passes when run by itself.
+[ ] The test does not require another test to run first.
+[ ] The test does not leave state that another test is expected to use.
+
+Data builders
+[ ] The builder starts with one ordinary valid example.
+[ ] The test overrides only values relevant to the behavior under test.
+[ ] Build returns new collections rather than shared mutable collections.
+[ ] The builder does not start infrastructure or reproduce the full production graph.
+[ ] Builder instances remain local to a test unless they are immutable.
+
+Identifiers and identity
+[ ] Important identifiers are explicit and recognizable in failure output.
+[ ] Identifier generation does not use a shared mutable counter.
+[ ] The authenticated user is supplied by the test fixture or client.
+[ ] Tests do not change a process-wide current-user value.
+
+Time
+[ ] Time-dependent production code reads from TimeProvider or another injected clock.
+[ ] Tests use a fixed timestamp.
+[ ] Tests advance the fake clock instead of waiting or reading the machine clock.
+[ ] Assertions compare with an explicit expected timestamp.
+
+Database isolation
+[ ] Each test receives a separate database, schema, transaction, or complete reset.
+[ ] Database cleanup runs even if an assertion fails.
+[ ] A shared server does not imply shared mutable business rows.
+[ ] Provider-specific behavior is tested with the relevant production provider.
+
+Shared state review
+[ ] No mutable entity, list, DbContext, client, or identity is stored in a static field.
+[ ] Singleton test services do not contain mutable per-test state.
+[ ] Shared files, caches, environment variables, ports, and external names are isolated or restored.
+[ ] Disabling parallel execution is not being used to conceal a state collision.
+
+Verification
+[ ] Each representative test passes alone.
+[ ] The containing test class passes as a group.
+[ ] The complete test project passes.
+[ ] Repeated and parallel-capable runs do not expose shared-resource conflicts.
+
+Verified course plan date: 2026-11-04

@@ -1,0 +1,34 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 19: Challenge and review: EF Core and business persistence
+Resource: Stage 3 competing-update evidence
+Purpose: Record the application-level reproduction, observed result, correction, and explicit conflict resolution path.
+
+Application revision or commit: __________
+Application project and provider: __________
+Test database identifier or safe local path: __________
+Applied migration state, as observed: __________
+Representative record identifier: __________
+
+Competing-update sequence
+1. First context loaded record and original concurrency value: __________
+2. Second independent context loaded the same record before either save: __________
+3. First distinguishable change and save outcome: __________
+4. Second, stale change and save outcome: __________
+5. Fresh-context read of stored values: __________
+
+Acceptance condition: The stale change is rejected or explicitly surfaced, and the first stored change is not silently overwritten.
+Observed application result and supporting output location: __________
+Did the observed result meet the condition? __________
+
+If correction was necessary:
+Before result and evidence location: __________
+Mapping, token-update, or persistence defect found: __________
+Exact correction, including any migration applied: __________
+After result and evidence location: __________
+Why the corrected update cannot silently overwrite this stale change: __________
+
+Resolution path after a conflict: Stop the stale attempt, reload the stored row, and make a fresh decision from that state; or describe the application's verified alternative: __________
+
+Probe evidence locations, kept separate from application evidence: __________
+Stage 3 deliverable and application evidence location: __________
+
+Verified course plan date: 2026-11-04

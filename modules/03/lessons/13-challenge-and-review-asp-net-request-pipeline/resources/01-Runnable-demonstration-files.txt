@@ -1,0 +1,59 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 13: Challenge and review: ASP.NET request pipeline
+Resource: Runnable demonstration files
+Purpose: Provide an exact small purchase-request example for the two controlled defects without replacing a student's existing Stage 2 endpoints.
+
+Use a .NET 10 ASP.NET Core empty web project named PurchaseRequests.Api if you need a standalone copy of the demonstration. Run `dotnet new web -n PurchaseRequests.Api --framework net10.0`, then enter `cd PurchaseRequests.Api`. Keep existing endpoints if applying the exercise to your Stage 2 project.
+
+Program.cs:
+using Microsoft.Extensions.Options;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddOptions<PurchaseLimits>()
+    .Bind(builder.Configuration.GetSection("PurchaseLimits"))
+    .Validate(
+        limits => limits.MaxLines is >= 1 and <= 100,
+        "PurchaseLimits:MaxLines must be between 1 and 100.")
+    .ValidateOnStart();
+
+builder.Services.AddScoped<IRequestLimitReader, RequestLimitReader>();
+builder.Services.AddScoped<RequestPreviewService>();
+
+var app = builder.Build();
+
+app.MapGet("/purchase-requests/limits", (RequestPreviewService preview) =>
+    Results.Ok(new { maxLines = preview.MaxLines() }));
+
+app.Run();
+
+public sealed class PurchaseLimits
+{
+    public int MaxLines { get; set; }
+}
+
+public interface IRequestLimitReader
+{
+    int GetMaxLines();
+}
+
+public sealed class RequestLimitReader(
+    IOptionsSnapshot<PurchaseLimits> settings) : IRequestLimitReader
+{
+    public int GetMaxLines() => settings.Value.MaxLines;
+}
+
+public sealed class RequestPreviewService(IRequestLimitReader limits)
+{
+    public int MaxLines() => limits.GetMaxLines();
+}
+
+Add this section to appsettings.json, retaining any other existing settings and valid JSON punctuation:
+"PurchaseLimits": {
+  "MaxLines": 25
+}
+
+Configuration seed: change the PurchaseLimits section to an empty object: `"PurchaseLimits": {}`. Do not remove validation. Correct it by restoring `"MaxLines": 25`.
+
+Lifetime seed, only after restoring the setting: change `builder.Services.AddScoped<RequestPreviewService>();` to `builder.Services.AddSingleton<RequestPreviewService>();`. Do not change the reader registration. Correct it by restoring `builder.Services.AddScoped<RequestPreviewService>();`.
+
+Verified course plan date: 2026-11-04

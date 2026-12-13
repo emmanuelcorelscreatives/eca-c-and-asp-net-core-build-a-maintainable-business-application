@@ -1,0 +1,94 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 49: Challenge and review: Capstone business release
+Resource: handover-review.txt
+Purpose: Record an independent handover attempt, documentation corrections, retries, and the final eight-stage evidence check without inventing outcomes.
+
+FINAL HANDOVER REVIEW
+
+Release identifier or commit: ____________________
+Artifact identifier, if different: ____________________
+Handover guide location and revision: ____________________
+Controlled environment and approved database target description: ____________________
+Maintainer or simulated-new-maintainer method: ____________________
+Review date and time: ____________________
+
+For each checkpoint, record: documented instruction and location; action taken; observed result; evidence reference; pass, blocked, or fail; and any hint supplied. Do not record secrets, full connection strings, tokens, or personal request data.
+
+1. Release identification and starting point
+Documented instruction: ____________________
+Action and observed release identifier: ____________________
+Working-copy differences or artifact condition: ____________________
+Evidence reference and outcome: ____________________
+
+2. Prerequisites
+Required tools and dependencies found in guide: ____________________
+How they were checked; observed mismatch, if any: ____________________
+Evidence reference and outcome: ____________________
+
+3. Safe configuration
+Required setting names and approved value sources: ____________________
+Approved database target identified before migration: ____________________
+Evidence reference and outcome: ____________________
+
+4. Migration state
+Expected migration and check procedure: ____________________
+State observed before action: ____________________
+Approved action taken on controlled target: ____________________
+State observed afterward: ____________________
+Evidence reference and outcome: ____________________
+
+5. Start, readiness, and version
+Documented start procedure: ____________________
+Observed start and dependency-aware readiness: ____________________
+Reported running version compared with release identifier: ____________________
+Evidence reference and outcome: ____________________
+
+6. Purchase-request journey and negative check
+Test request reference, without personal data: ____________________
+Observed submission, review action, final state, and history: ____________________
+Observed unauthorized action or invalid-transition result: ____________________
+Evidence reference and outcome: ____________________
+
+7. Automated tests
+Documented command and location: ____________________
+Observed build, test, or environment outcome: ____________________
+Evidence reference and outcome: ____________________
+
+8. Diagnosis and recovery in the controlled environment
+Permitted fault and observed symptom: ____________________
+Time and non-sensitive diagnostic or correlation reference: ____________________
+Documented entry condition, approved action, and escalation point: ____________________
+Action taken and observed readiness and smoke-check results: ____________________
+Evidence reference and outcome: ____________________
+
+9. Routine maintenance navigation
+Locations of version, migration, log, backup, restore, and escalation instructions: ____________________
+Locations of dependency ownership and unresolved limitations: ____________________
+Evidence reference and outcome: ____________________
+
+Documentation gap and retry, one entry per gap
+Original question or blocked step: ____________________
+Original guide location and observed outcome: ____________________
+Correction made; revised guide identifier: ____________________
+Retry performed using only revised instructions: ____________________
+Observed retry outcome and evidence reference: ____________________
+
+Eight-stage release evidence check. Enter an artifact reference and mark any absent or contradictory evidence as an open gap.
+Stage 1 — foundational invalid-state behavior: ____________________
+Stage 2 — runnable pipeline and corrected configuration or dependency defect: ____________________
+Stage 3 — clean and populated migrations; detected stale update: ____________________
+Stage 4 — invalid transition; attributable approval history: ____________________
+Stage 5 — unauthorized administrative and direct-request denial: ____________________
+Stage 6 — repeatable tests; controlled defect and repair: ____________________
+Stage 7 — version, migration state, smoke test, failed-change recovery: ____________________
+Stage 8 — consistent application, tests, deployment evidence, decisions, limitations, and handover: ____________________
+
+Final assessment. For each area, cite observed evidence or state the remaining gap.
+Subject competence: ____________________
+Integration: ____________________
+Failure handling: ____________________
+Decision quality: ____________________
+Repeatability without private coaching: ____________________
+Open gaps, owners, and next actions: ____________________
+Final guide revision and evidence-pack location: ____________________
+
+Verified course plan date: 2026-11-04

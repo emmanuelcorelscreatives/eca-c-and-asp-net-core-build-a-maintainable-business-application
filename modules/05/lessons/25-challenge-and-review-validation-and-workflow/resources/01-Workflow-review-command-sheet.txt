@@ -1,0 +1,57 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 25: Challenge and review: Validation and workflow
+Resource: Workflow review command sheet
+Purpose: Capture repeatable before-and-after evidence using the existing purchase-request application.
+
+Use Bash with curl in a second terminal while the web project is running. Enter the application’s real listening address and IDs for one Draft and one Submitted request. These URL assignments illustrate one route shape: change them to your existing detail, history, and approval routes before sending requests. If history is read only through your existing database view, capture the same before-and-after entries there instead. Adjust actorId and reason property names if your existing approval input uses different names.
+
+read -r -p 'Application base URL: ' BASE_URL
+read -r -p 'Draft request ID: ' DRAFT_ID
+read -r -p 'Submitted request ID: ' SUBMITTED_ID
+OUT="workflow-review-$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p "$OUT"
+DRAFT_URL="$BASE_URL/api/purchase-requests/$DRAFT_ID"
+SUBMITTED_URL="$BASE_URL/api/purchase-requests/$SUBMITTED_ID"
+DRAFT_HISTORY_URL="$DRAFT_URL/history"
+SUBMITTED_HISTORY_URL="$SUBMITTED_URL/history"
+DRAFT_APPROVE_URL="$DRAFT_URL/approve"
+SUBMITTED_APPROVE_URL="$SUBMITTED_URL/approve"
+
+Check all six addresses against your application. Save the baseline:
+curl -sS -o "$OUT/draft-before.json" "$DRAFT_URL"
+curl -sS -o "$OUT/draft-history-before.json" "$DRAFT_HISTORY_URL"
+curl -sS -o "$OUT/submitted-before.json" "$SUBMITTED_URL"
+curl -sS -o "$OUT/submitted-history-before.json" "$SUBMITTED_HISTORY_URL"
+cat "$OUT/draft-before.json" "$OUT/draft-history-before.json"
+cat "$OUT/submitted-before.json" "$OUT/submitted-history-before.json"
+
+Stop unless the first request is Draft and the second is Submitted. Send the invalid draft approval and retain its error response:
+curl -sS -o "$OUT/draft-invalid-body.json" -w '%{http_code}\n' -H 'Content-Type: application/json' --data '{"actorId":"stage4-reviewer-01","reason":"Budget confirmed"}' "$DRAFT_APPROVE_URL" | tee "$OUT/draft-invalid-status.txt"
+cat "$OUT/draft-invalid-body.json"
+curl -sS -o "$OUT/draft-after.json" "$DRAFT_URL"
+curl -sS -o "$OUT/draft-history-after.json" "$DRAFT_HISTORY_URL"
+cat "$OUT/draft-after.json" "$OUT/draft-history-after.json"
+
+Repeat the prohibited action without resetting the unchanged Draft request:
+curl -sS -o "$OUT/draft-retry-body.json" -w '%{http_code}\n' -H 'Content-Type: application/json' --data '{"actorId":"stage4-reviewer-01","reason":"Budget confirmed"}' "$DRAFT_APPROVE_URL" | tee "$OUT/draft-retry-status.txt"
+cat "$OUT/draft-retry-body.json"
+
+Confirm the other request is still Submitted. Approve it once, with a reason identifiable in this run:
+REASON="Budget confirmed; review $OUT"
+date -u +'%Y-%m-%dT%H:%M:%SZ' | tee "$OUT/approval-start-utc.txt"
+curl -sS -o "$OUT/approval-body.json" -w '%{http_code}\n' -H 'Content-Type: application/json' --data "{\"actorId\":\"stage4-reviewer-01\",\"reason\":\"$REASON\"}" "$SUBMITTED_APPROVE_URL" | tee "$OUT/approval-status.txt"
+date -u +'%Y-%m-%dT%H:%M:%SZ' | tee "$OUT/approval-end-utc.txt"
+cat "$OUT/approval-body.json"
+curl -sS -o "$OUT/submitted-after.json" "$SUBMITTED_URL"
+curl -sS -o "$OUT/submitted-history-after.json" "$SUBMITTED_HISTORY_URL"
+cat "$OUT/submitted-after.json" "$OUT/submitted-history-after.json"
+
+Replay approval against that same, now-Approved request:
+curl -sS -o "$OUT/replay-body.json" -w '%{http_code}\n' -H 'Content-Type: application/json' --data "{\"actorId\":\"stage4-reviewer-01\",\"reason\":\"$REASON\"}" "$SUBMITTED_APPROVE_URL" | tee "$OUT/replay-status.txt"
+cat "$OUT/replay-body.json"
+curl -sS -o "$OUT/replay-after.json" "$SUBMITTED_URL"
+curl -sS -o "$OUT/replay-history-after.json" "$SUBMITTED_HISTORY_URL"
+cat "$OUT/replay-after.json" "$OUT/replay-history-after.json"
+
+Compare the request states, approval-history entries, failure statuses, and stable error codes rather than requiring whole JSON files to be byte-for-byte identical. If you make a correction, preserve this directory and create a new one for the repeated checks. Use a fresh Submitted request for another valid approval.
+
+Verified course plan date: 2026-11-04

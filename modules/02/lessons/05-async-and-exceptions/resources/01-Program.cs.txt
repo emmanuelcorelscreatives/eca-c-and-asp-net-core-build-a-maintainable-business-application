@@ -1,0 +1,64 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 5: Async and exceptions
+Resource: Program.cs
+Purpose: Complete source for the four purchase-request operation outcomes demonstrated in the lesson.
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+
+var mode = args.Length > 0 ? args[0] : "success";
+using var cancellation = new CancellationTokenSource();
+if (mode == "cancel")
+    cancellation.CancelAfter(100);
+
+var operation = new PurchaseRequestOperation(new DemoQuoteSource(mode));
+try
+{
+    var result = await operation.PrepareAsync("PR-104", cancellation.Token);
+    Console.WriteLine(result.Ready
+        ? $"Quote ready: {result.UnitPrice}"
+        : "No quote available.");
+}
+catch (OperationCanceledException ex)
+    when (ex.CancellationToken == cancellation.Token &&
+          cancellation.IsCancellationRequested)
+{
+    Console.WriteLine("Preparation canceled.");
+}
+
+public record PreparationResult(bool Ready, decimal? UnitPrice);
+
+public interface IQuoteSource
+{
+    Task<decimal?> GetQuoteAsync(string requestId, CancellationToken cancellationToken);
+}
+
+public sealed class PurchaseRequestOperation(IQuoteSource quoteSource)
+{
+    public async Task<PreparationResult> PrepareAsync(
+        string requestId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        decimal? unitPrice = await quoteSource.GetQuoteAsync(requestId, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return unitPrice is null
+            ? new PreparationResult(false, null)
+            : new PreparationResult(true, unitPrice);
+    }
+}
+
+public sealed class DemoQuoteSource(string mode) : IQuoteSource
+{
+    public async Task<decimal?> GetQuoteAsync(
+        string requestId, CancellationToken cancellationToken)
+    {
+        await Task.Delay(600, cancellationToken);
+        if (mode == "failure")
+            throw new InvalidOperationException("Quote lookup failed.");
+
+        return mode == "missing" ? null : 25m;
+    }
+}
+
+Verified course plan date: 2026-11-04

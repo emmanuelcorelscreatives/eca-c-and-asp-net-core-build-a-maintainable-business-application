@@ -1,0 +1,41 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 40: Release configuration
+Resource: Release demonstration program
+Purpose: Complete Program.cs for the small runnable release demonstration.
+
+Create the project with: dotnet new web -n PurchaseRequests.ReleaseDemo --framework net10.0
+Replace PurchaseRequests.ReleaseDemo/Program.cs with:
+
+using System.Text.Json;
+
+var builder = WebApplication.CreateBuilder(args);
+
+if (builder.Environment.IsProduction() &&
+    string.IsNullOrWhiteSpace(builder.Configuration["Release:DemoSecret"]))
+{
+    throw new InvalidOperationException("Release:DemoSecret is required.");
+}
+
+var app = builder.Build();
+
+app.MapGet("/release", (IConfiguration configuration, IWebHostEnvironment environment) =>
+{
+    var path = Path.Combine(environment.ContentRootPath, "release.json");
+    var manifest = JsonSerializer.Deserialize<ReleaseManifest>(File.ReadAllText(path))
+        ?? throw new InvalidOperationException("Invalid release manifest.");
+
+    return Results.Ok(new
+    {
+        manifest.Version,
+        manifest.Revision,
+        manifest.SdkVersion,
+        Target = configuration["Release:Target"]
+    });
+});
+
+app.Run();
+
+public sealed record ReleaseManifest(string Version, string Revision, string SdkVersion);
+
+The release command resource creates release.json in the published folder. The route expects that file when the published application runs.
+
+Verified course plan date: 2026-11-04

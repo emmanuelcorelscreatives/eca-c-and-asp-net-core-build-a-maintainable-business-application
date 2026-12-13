@@ -1,0 +1,7 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 29: Web protections
+Resource: Razor Pages browser-protection checklist
+Purpose: Apply and verify the two protections on an existing administrative review page.
+
+Use disposable local requests. Confirm the approval form uses method="post" and reaches its existing named handler. With the Form Tag Helper active, inspect the rendered form for one hidden input named __RequestVerificationToken. In Chrome Elements, delete that input for one test submission; inspect the POST in Network and confirm the observed response and unchanged request state. Reload and submit a separate eligible disposable request without altering its token; inspect the actual response and state. Check every other cookie-authenticated browser form that changes state. Enter `Office chairs <img src=x onerror=alert(1)> & spare parts` as a test justification through the existing request flow. Render the stored string with `@Model.Request.Justification`, without `Html.Raw`; inspect both displayed text and browser page elements. Keep existing authorization and business-rule checks.
+
+Verified course plan date: 2026-11-04

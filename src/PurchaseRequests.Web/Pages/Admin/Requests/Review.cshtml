@@ -1,0 +1,24 @@
+@page "{id:guid}"
+@model PurchaseRequests.Web.Pages.Admin.Requests.ReviewModel
+<!doctype html><html lang="en"><head><title>Review request</title><style>:focus-visible{outline:3px solid #074;outline-offset:3px}</style></head><body>
+<h1>@Model.Purchase.Title</h1>
+<p>Request: @Model.Purchase.Id — Requester: @Model.Purchase.RequesterId</p>
+@if (Model.StatusMessage is string message) { <p role="status">@message</p> }<p>State: @Model.Purchase.Status — Total: @Model.Purchase.Total.ToString("0.00")</p>
+<ul>@foreach(var line in Model.Purchase.Lines){<li>@line.Description — @line.Quantity × @line.UnitPrice</li>}</ul>
+@if (!ViewData.ModelState.IsValid) { <div id="errors" tabindex="-1" role="alert"><p>Correct the following before submitting:</p><div asp-validation-summary="All"></div></div><script>document.getElementById('errors').focus()</script> }
+@if (Model.ShowDecision)
+{
+<form method="post">
+<input type="hidden" asp-for="Version" />
+<label asp-for="Reason">Decision reason</label><p id="hint">Explain your approval or rejection (1–500 characters).</p>
+<textarea asp-for="Reason" aria-describedby="hint reason-error" maxlength="500"></textarea><span asp-validation-for="Reason" id="reason-error"></span>
+<button asp-page-handler="Approve">Approve request</button><button asp-page-handler="Reject">Reject request</button>
+</form>
+}
+else
+{
+    <p>No review action is available on this view.</p>
+    <a asp-page="./Review" asp-route-id="@Model.Purchase.Id">Reload current request</a>
+}
+<h2>History</h2><ol>@foreach(var h in Model.Purchase.History.OrderBy(x => x.At)){<li>@h.Action — @h.Actor — @h.At.ToString("O") — @h.Reason</li>}</ol>
+<a href="/Admin/Requests">Return to requests</a></body></html>

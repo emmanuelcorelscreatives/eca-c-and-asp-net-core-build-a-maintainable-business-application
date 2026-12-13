@@ -1,0 +1,53 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 47: Release defense
+Resource: Release evidence capture commands
+Purpose: Supplies adaptable commands for recording source identity, runtime context, tests, publishing, migrations, readiness, and running-version evidence without inventing results.
+
+Run commands from the repository root. Replace sample project paths, local ports, and endpoint paths only when the application uses different values. Preserve the exact output with the release evidence.
+
+Source state and identity
+
+git status --short
+git rev-parse --short HEAD
+
+Software development kit and runtime context
+
+dotnet --info
+
+Restore and release tests
+
+dotnet restore PurchaseRequests.sln
+dotnet test PurchaseRequests.sln --configuration Release --no-restore --logger "console;verbosity=normal"
+
+Release artifact
+
+dotnet publish src/PurchaseRequests.Web/PurchaseRequests.Web.csproj --configuration Release --no-restore --output artifacts/publish
+
+Migration inventory
+
+dotnet ef migrations list --project src/PurchaseRequests.Infrastructure/PurchaseRequests.Infrastructure.csproj --startup-project src/PurchaseRequests.Web/PurchaseRequests.Web.csproj
+
+Readiness evidence
+
+curl --fail --silent --show-error http://localhost:8080/health/ready
+
+Running-version evidence
+
+curl --fail --silent --show-error http://localhost:8080/version
+
+On Windows PowerShell, use curl.exe when the shell maps curl to another command:
+
+curl.exe --fail --silent --show-error http://localhost:8080/health/ready
+curl.exe --fail --silent --show-error http://localhost:8080/version
+
+Evidence handling
+
+- Record the source commit before running verification.
+- Keep the complete test and publish transcripts, including warnings or failures.
+- Record the environment and time beside each result.
+- Do not reuse a transcript from another source commit or artifact.
+- Do not claim that a local readiness response proves the deployed environment is ready.
+- Do not claim that a migration inventory proves a migration was successfully applied.
+- Pair deployment claims with the target platform's deployment record and a smoke-test result.
+- Pair recovery claims with the procedure, environment, starting condition, action taken, and observed result.
+
+Verified course plan date: 2026-11-04

@@ -1,0 +1,16 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 29: Web protections
+Resource: Review-page protection snippet
+Purpose: Provide the focused Razor markup used in the demonstration.
+
+In the existing Pages/Admin/Requests/Review.cshtml, preserve the existing request model, reason input, and approval handler. Use the relevant markup:
+
+<p>@Model.Request.Justification</p>
+
+<form method="post" asp-page-handler="Approve" asp-route-id="@Model.Request.Id">
+    <!-- Keep the existing reason input here. -->
+    <button type="submit">Approve</button>
+</form>
+
+The example expects the Form Tag Helper registration in Pages/_ViewImports.cshtml: `@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers`. Do not add `@Html.AntiForgeryToken()` to this Tag Helper form; for a plain form with an explicit action and no generated token, place that helper inside the form instead. Retain the application’s existing server-side approval checks.
+
+Verified course plan date: 2026-11-04

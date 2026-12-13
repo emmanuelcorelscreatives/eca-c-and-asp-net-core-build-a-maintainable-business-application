@@ -1,0 +1,133 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 38: Structured logging
+Resource: PurchaseLoggingDemo
+Purpose: Complete runnable demonstration source and commands for inspecting correlated request and exception events.
+
+Create the project:
+
+dotnet new web -n PurchaseLoggingDemo
+cd PurchaseLoggingDemo
+
+Replace Program.cs with:
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Logging;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Logging.ClearProviders();
+builder.Logging.AddJsonConsole(options => options.IncludeScopes = true);
+
+var app = builder.Build();
+
+var requestLogger = app.Services
+    .GetRequiredService<ILoggerFactory>()
+    .CreateLogger("PurchaseRequests.Requests");
+
+app.UseRouting();
+
+app.Use(async (context, next) =>
+{
+    var correlationId = context.TraceIdentifier;
+    var route = context.GetEndpoint() is RouteEndpoint endpoint
+        ? endpoint.RoutePattern.RawText ?? "unmatched"
+        : "unmatched";
+
+    context.Response.Headers["X-Correlation-Id"] = correlationId;
+
+    using (requestLogger.BeginScope(new Dictionary<string, object>
+    {
+        ["CorrelationId"] = correlationId
+    }))
+    {
+        requestLogger.LogInformation(
+            new EventId(1000, "RequestStarted"),
+            "Request started {Method} {Route}",
+            context.Request.Method,
+            route);
+
+        var completed = false;
+
+        try
+        {
+            await next(context);
+            completed = true;
+        }
+        catch (Exception ex)
+        {
+            requestLogger.LogError(
+                new EventId(1002, "RequestFailed"),
+                ex,
+                "Request failed {Method} {Route}",
+                context.Request.Method,
+                route);
+
+            if (context.Response.HasStarted)
+            {
+                throw;
+            }
+
+            context.Response.Clear();
+            context.Response.Headers["X-Correlation-Id"] = correlationId;
+            context.Response.StatusCode =
+                StatusCodes.Status500InternalServerError;
+
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = "An unexpected error occurred.",
+                correlationId
+            });
+
+            completed = true;
+        }
+        finally
+        {
+            if (completed)
+            {
+                requestLogger.LogInformation(
+                    new EventId(1001, "RequestCompleted"),
+                    "Request completed {Method} {Route} {StatusCode}",
+                    context.Request.Method,
+                    route,
+                    context.Response.StatusCode);
+            }
+        }
+    }
+});
+
+app.MapGet("/purchase-requests/{id:int}",
+    (int id, ILogger<Program> logger) =>
+    {
+        logger.LogInformation(
+            new EventId(2000, "PurchaseLookupStarted"),
+            "Purchase lookup started");
+
+        if (id == 42)
+        {
+            throw new InvalidOperationException("Simulated lookup failure");
+        }
+
+        return Results.Ok(new { status = "Submitted" });
+    });
+
+app.Run();
+
+Run in one terminal:
+
+dotnet run --urls http://localhost:5086
+
+Send requests from another terminal:
+
+curl -i http://localhost:5086/purchase-requests/7
+curl -i http://localhost:5086/purchase-requests/42
+
+In Windows PowerShell, use curl.exe instead of curl if needed:
+
+curl.exe -i http://localhost:5086/purchase-requests/7
+curl.exe -i http://localhost:5086/purchase-requests/42
+
+Inspect the actual X-Correlation-Id value returned for each request. Match it to CorrelationId in that request's console log scopes. The successful call should have start, lookup, and completion events; the simulated failure should additionally have a failure event. Review the log fields for sensitive content before adapting this pattern. Remove the simulated exception branch from any real application.
+
+Technical references: Microsoft documents structured log templates and exception overloads ([learn.microsoft.com](https://learn.microsoft.com/en-us/dotnet/core/extensions/logging/?utm_source=openai)), log scopes ([learn.microsoft.com](https://learn.microsoft.com/en-us/dotnet/core/extensions/logging/?utm_source=openai)), JSON console formatting ([learn.microsoft.com](https://learn.microsoft.com/en-ca/dotnet/core/extensions/logging/console-log-formatter?utm_source=openai)), the request trace identifier ([learn.microsoft.com](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httpcontext.traceidentifier?view=aspnetcore-10.0&utm_source=openai)), endpoint route patterns after routing ([learn.microsoft.com](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/routing?view=aspnetcore-10.0&utm_source=openai)), and clearing an unfinished response ([learn.microsoft.com](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.responseextensions.clear?view=aspnetcore-10.0&utm_source=openai)).
+
+Verified course plan date: 2026-11-04

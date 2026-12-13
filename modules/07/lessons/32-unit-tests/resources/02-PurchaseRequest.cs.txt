@@ -1,0 +1,72 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 32: Unit tests
+Resource: PurchaseRequest.cs
+Purpose: Complete, small in-memory domain example used by the unit tests.
+
+namespace PurchaseRequests.Domain;
+
+public enum RequestStatus
+{
+    Draft,
+    Submitted,
+    Approved,
+    Rejected
+}
+
+public enum ApprovalResult
+{
+    Approved,
+    NotSubmitted,
+    LimitExceeded
+}
+
+public sealed record PurchaseLine(int Quantity, decimal UnitPrice);
+
+public sealed class PurchaseRequest
+{
+    private readonly List<PurchaseLine> _lines = new();
+
+    public RequestStatus Status { get; private set; } = RequestStatus.Draft;
+
+    public decimal Total => _lines.Sum(line => line.Quantity * line.UnitPrice);
+
+    public void AddLine(int quantity, decimal unitPrice)
+    {
+        if (quantity <= 0)
+            throw new ArgumentOutOfRangeException(nameof(quantity));
+
+        if (unitPrice < 0)
+            throw new ArgumentOutOfRangeException(nameof(unitPrice));
+
+        _lines.Add(new PurchaseLine(quantity, unitPrice));
+    }
+
+    public void Submit()
+    {
+        if (Status != RequestStatus.Draft || _lines.Count == 0)
+            throw new InvalidOperationException("Only a draft with lines can be submitted.");
+
+        Status = RequestStatus.Submitted;
+    }
+
+    public ApprovalResult Approve(decimal limit)
+    {
+        if (Status != RequestStatus.Submitted)
+            return ApprovalResult.NotSubmitted;
+
+        if (Total > limit)
+            return ApprovalResult.LimitExceeded;
+
+        Status = RequestStatus.Approved;
+        return ApprovalResult.Approved;
+    }
+
+    public void Reject()
+    {
+        if (Status != RequestStatus.Submitted)
+            throw new InvalidOperationException("Only a submitted request can be rejected.");
+
+        Status = RequestStatus.Rejected;
+    }
+}
+
+Verified course plan date: 2026-11-04

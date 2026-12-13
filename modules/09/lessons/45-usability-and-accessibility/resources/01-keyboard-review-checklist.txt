@@ -1,0 +1,116 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 45: Usability and accessibility
+Resource: keyboard-review-checklist.txt
+Purpose: A repeatable keyboard-only review record for the administrative purchase-request workflow.
+
+KEYBOARD-FOCUSED ADMINISTRATIVE FORM REVIEW
+
+Preparation
+[ ] Use a local or other nonproduction environment.
+[ ] Select disposable pending requests for approval and rejection tests.
+[ ] Put the mouse aside for the complete journey.
+[ ] Begin at the browser address bar or the first page control.
+
+Navigation
+[ ] Press Tab through the complete page.
+Expected: Focus follows the reading and task order without unexpected jumps.
+Observed:
+Correction:
+Retest result:
+
+[ ] Press Shift+Tab through the same controls in reverse.
+Expected: Reverse navigation is predictable and reaches every interactive control.
+Observed:
+Correction:
+Retest result:
+
+[ ] Check every focused control visually.
+Expected: A persistent focus indicator clearly identifies the active link, field, or button.
+Observed:
+Correction:
+Retest result:
+
+[ ] Check for keyboard traps.
+Expected: Tab and Shift+Tab can leave every field, navigation area, dialog, and action group.
+Observed:
+Correction:
+Retest result:
+
+Controls and wording
+[ ] Inspect every form field.
+Expected: Each field has a persistent visible label associated with the control.
+Observed:
+Correction:
+Retest result:
+
+[ ] Inspect instructions and hints.
+Expected: Instructions remain visible while typing and are connected to the relevant field.
+Observed:
+Correction:
+Retest result:
+
+[ ] Inspect every action name.
+Expected: Names describe the consequence, such as "Approve request" or "Reject request", rather than "Submit".
+Observed:
+Correction:
+Retest result:
+
+[ ] Operate links with Enter and native buttons with Enter or Space.
+Expected: Every required action works without a pointer.
+Observed:
+Correction:
+Retest result:
+
+Validation
+[ ] Submit the form with Decision reason empty.
+Expected: Focus moves to a useful validation summary.
+Observed:
+Correction:
+Retest result:
+
+[ ] Read the validation message.
+Expected: The message identifies the field, states the requirement, and explains how to correct it.
+Observed:
+Correction:
+Retest result:
+
+[ ] Continue from the summary with Tab.
+Expected: Focus reaches the affected field in the normal form order.
+Observed:
+Correction:
+Retest result:
+
+[ ] Inspect the affected field.
+Expected: The error appears next to the field and is connected through "aria-describedby".
+Observed:
+Correction:
+Retest result:
+
+Successful actions
+[ ] Approve a disposable request with a valid reason.
+Expected: The result names the request and says it was approved.
+Observed:
+Correction:
+Retest result:
+
+[ ] Reject a different disposable request with a valid reason.
+Expected: The result names the request and says it was rejected.
+Observed:
+Correction:
+Retest result:
+
+[ ] Return to the pending list with the keyboard.
+Expected: The completed requests no longer appear as pending.
+Observed:
+Correction:
+Retest result:
+
+Review complete when
+[ ] Forward and reverse focus order are logical.
+[ ] Focus is always visible.
+[ ] No keyboard trap is present.
+[ ] Labels and instructions remain available while typing.
+[ ] Action names describe their consequences.
+[ ] Validation failure is easy to locate and correct.
+[ ] Approval and rejection both complete with clear status information.
+
+Verified course plan date: 2026-11-04

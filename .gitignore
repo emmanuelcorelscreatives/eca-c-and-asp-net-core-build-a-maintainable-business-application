@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+artifacts/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+TestResults/
+
+__pycache__/
+*.pyc

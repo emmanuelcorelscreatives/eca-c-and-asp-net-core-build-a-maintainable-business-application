@@ -1,0 +1,34 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 35: Architecture review
+Resource: Architecture review note
+Purpose: Record a concrete dependency change, the responsibilities it preserves, and observed verification results.
+
+Copy into architecture-review.md and replace the example names with your project's actual names.
+
+Responsibilities
+- Domain: purchase-request states and approval rules.
+- Application: coordinate approval using domain behavior and a narrow storage contract.
+- API boundary: accept requests and return HTTP outcomes.
+- Persistence: implement the storage contract using the database context.
+- Administrative interface: present review details and submit staff actions.
+
+Source-code dependencies
+- Application -> Domain.
+- Persistence -> Application and Domain.
+- Web -> Application; Web -> Persistence for startup registration.
+- Domain -> no outer application project.
+
+Review one operation
+- Operation and file: ____________________
+- Behavior that must remain unchanged: ____________________
+- Direct dependency being reviewed: ____________________
+- Requirement served by that dependency, if any: ____________________
+- Decision and reason: ____________________
+- Files and project references changed: ____________________
+- Build command and observed result: ____________________
+- Relevant existing tests and observed result: ____________________
+- Remaining coverage gap or follow-up: ____________________
+
+Worked decision example
+Replace an application's direct PurchaseRequestDbContext dependency with an application-owned IPurchaseRequestStore exposing FindAsync and SaveChangesAsync. Implement that contract in persistence and register it in web startup. Preserve the missing-request outcome, the domain Approve call, and saving the changed request. Remove the application-to-persistence project reference only if no other application code requires it. Enter build and test observations from actual runs.
+
+Verified course plan date: 2026-11-04

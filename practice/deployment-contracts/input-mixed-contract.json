@@ -1,0 +1,20 @@
+{
+  "schema": "csharp-stage7-plan-v1",
+  "lane": "integrated-local",
+  "environment": "Production",
+  "lab_enabled": true,
+  "url_control": "ASPNETCORE_URLS",
+  "bind": "127.0.0.1",
+  "provider": "SQLite",
+  "databases": [
+    "DefaultConnection"
+  ],
+  "contexts": [
+    "AppDbContext"
+  ],
+  "ready_path": "/health/ready",
+  "version_path": "/version",
+  "launch": "published-dll-from-repo-root",
+  "expected_port": 5187,
+  "planned_port": 5188
+}

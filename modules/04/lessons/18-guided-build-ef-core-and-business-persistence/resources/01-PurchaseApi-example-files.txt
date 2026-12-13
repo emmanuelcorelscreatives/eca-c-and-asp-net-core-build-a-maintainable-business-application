@@ -1,0 +1,221 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 18: Guided build: EF Core and business persistence
+Resource: PurchaseApi example files
+Purpose: Complete, compact example for the guided database build.
+
+Create a .NET 10 empty ASP.NET Core project named PurchaseApi. Add the packages listed in the companion commands. Place these files in its project directory.
+
+Models.cs
+```csharp
+public sealed class AppUser
+{
+    public int Id { get; set; }
+    public string DisplayName { get; set; } = string.Empty;
+}
+
+public sealed class PurchaseRequest
+{
+    public int Id { get; set; }
+    public int RequesterId { get; set; }
+    public AppUser Requester { get; set; } = null!;
+    public string Description { get; set; } = string.Empty;
+    public string Status { get; set; } = "Draft";
+    public string Version { get; set; } = Guid.NewGuid().ToString("N");
+    public List<PurchaseLine> Lines { get; set; } = [];
+    public List<ApprovalHistory> History { get; set; } = [];
+}
+
+public sealed class PurchaseLine
+{
+    public int Id { get; set; }
+    public int PurchaseRequestId { get; set; }
+    public string Item { get; set; } = string.Empty;
+    public int Quantity { get; set; }
+    public long UnitPriceCents { get; set; }
+}
+
+public sealed class ApprovalHistory
+{
+    public int Id { get; set; }
+    public int PurchaseRequestId { get; set; }
+    public int ActorId { get; set; }
+    public AppUser Actor { get; set; } = null!;
+    public DateTime OccurredAtUtc { get; set; }
+    public string Action { get; set; } = string.Empty;
+    public string Reason { get; set; } = string.Empty;
+}
+```
+
+PurchaseDbContext.cs
+```csharp
+using Microsoft.EntityFrameworkCore;
+
+public sealed class PurchaseDbContext(DbContextOptions<PurchaseDbContext> options)
+    : DbContext(options)
+{
+    public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<PurchaseRequest> Requests => Set<PurchaseRequest>();
+    public DbSet<PurchaseLine> Lines => Set<PurchaseLine>();
+    public DbSet<ApprovalHistory> ApprovalHistory => Set<ApprovalHistory>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<AppUser>(b =>
+        {
+            b.HasKey(x => x.Id);
+            b.Property(x => x.DisplayName).IsRequired().HasMaxLength(120);
+        });
+
+        modelBuilder.Entity<PurchaseRequest>(b =>
+        {
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Description).IsRequired().HasMaxLength(500);
+            b.Property(x => x.Status).IsRequired().HasMaxLength(30);
+            b.Property(x => x.Version).IsRequired().HasMaxLength(32)
+                .IsConcurrencyToken();
+            b.HasOne(x => x.Requester).WithMany()
+                .HasForeignKey(x => x.RequesterId)
+                .OnDelete(DeleteBehavior.Restrict);
+            b.HasMany(x => x.Lines).WithOne()
+                .HasForeignKey(x => x.PurchaseRequestId).IsRequired();
+            b.HasMany(x => x.History).WithOne()
+                .HasForeignKey(x => x.PurchaseRequestId).IsRequired();
+        });
+
+        modelBuilder.Entity<PurchaseLine>(b =>
+        {
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Item).IsRequired().HasMaxLength(200);
+        });
+
+        modelBuilder.Entity<ApprovalHistory>(b =>
+        {
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Action).IsRequired().HasMaxLength(50);
+            b.Property(x => x.Reason).IsRequired().HasMaxLength(500);
+            b.HasOne(x => x.Actor).WithMany()
+                .HasForeignKey(x => x.ActorId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+}
+```
+
+appsettings.json
+```json
+{
+  "ConnectionStrings": {
+    "Purchases": "Data Source=purchases.db"
+  }
+}
+```
+
+Program.cs
+```csharp
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<PurchaseDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("Purchases")));
+
+var app = builder.Build();
+
+app.MapPost("/requests", async (CreateRequest input, PurchaseDbContext db) =>
+{
+    var request = new PurchaseRequest
+    {
+        Requester = new AppUser { DisplayName = input.RequesterName },
+        Description = input.Description,
+        Lines = input.Lines.Select(line => new PurchaseLine
+        {
+            Item = line.Item,
+            Quantity = line.Quantity,
+            UnitPriceCents = line.UnitPriceCents
+        }).ToList()
+    };
+
+    db.Requests.Add(request);
+    await db.SaveChangesAsync();
+    return Results.Created($"/requests/{request.Id}", new
+    {
+        request.Id,
+        request.Description,
+        request.Status,
+        request.Version
+    });
+});
+
+app.MapGet("/requests", async (PurchaseDbContext db) =>
+    await db.Requests.AsNoTracking()
+        .OrderBy(r => r.Id)
+        .Select(r => new
+        {
+            r.Id,
+            r.Description,
+            r.Status,
+            r.Version,
+            Requester = r.Requester.DisplayName,
+            LineCount = r.Lines.Count,
+            HistoryCount = r.History.Count
+        })
+        .ToListAsync());
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapPost("/demo/concurrency/{id:int}", async
+        (int id, IServiceScopeFactory scopes) =>
+    {
+        using var firstScope = scopes.CreateScope();
+        using var secondScope = scopes.CreateScope();
+        var first = firstScope.ServiceProvider
+            .GetRequiredService<PurchaseDbContext>();
+        var second = secondScope.ServiceProvider
+            .GetRequiredService<PurchaseDbContext>();
+
+        var firstRequest = await first.Requests.FindAsync(id);
+        if (firstRequest is null) return Results.NotFound();
+        var secondRequest = await second.Requests.SingleAsync(r => r.Id == id);
+
+        firstRequest.Description = "Edited by first context";
+        firstRequest.Version = Guid.NewGuid().ToString("N");
+        await first.SaveChangesAsync();
+
+        secondRequest.Description = "Edited by stale context";
+        secondRequest.Version = Guid.NewGuid().ToString("N");
+        try
+        {
+            await second.SaveChangesAsync();
+            return Results.Problem("Stale save unexpectedly succeeded.");
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Results.Conflict(new
+            {
+                RequestId = id,
+                Message = "Stale update rejected"
+            });
+        }
+    });
+}
+
+app.Run();
+
+public sealed record CreateRequest(
+    string RequesterName, string Description, List<CreateLine> Lines);
+public sealed record CreateLine(
+    string Item, int Quantity, long UnitPriceCents);
+```
+
+request.json
+```json
+{
+  "requesterName": "Sample User",
+  "description": "Replacement monitors",
+  "lines": [
+    { "item": "Monitor", "quantity": 2, "unitPriceCents": 21900 }
+  ]
+}
+```
+
+The created response supplies a location for its request ID; this compact example demonstrates the list route rather than a matching individual GET route. In an existing application, retain your established individual route.
+
+Verified course plan date: 2026-11-04

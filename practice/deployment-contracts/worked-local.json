@@ -1,0 +1,22 @@
+{
+  "schema": "csharp-stage7-plan-v1",
+  "lane": "integrated-local",
+  "environment": "Development",
+  "lab_enabled": true,
+  "url_control": "Lab__Port",
+  "bind": "127.0.0.1",
+  "provider": "SQLite",
+  "databases": [
+    "DefaultConnection",
+    "LabIdentity"
+  ],
+  "contexts": [
+    "AppDbContext",
+    "LabIdentityDbContext"
+  ],
+  "ready_path": "/health/ready",
+  "version_path": "/version",
+  "launch": "dotnet-run-project",
+  "expected_port": 0,
+  "planned_port": 0
+}

@@ -1,0 +1,35 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 42: Guided build: Observability and deployment
+Resource: Local release and recovery record
+Purpose: Capture observed deployment and failed-change evidence without confusing a rehearsal with a hosted release.
+
+Exercise type: LOCAL REHEARSAL
+Date and time:
+Target machine and operating system:
+Source revision:
+Release identifier:
+Web project and published DLL:
+Publish command and exit status:
+Artifact path and SHA-256 checksum:
+Configuration key names used, without confidential values:
+Test database identifier, without credentials:
+Migration list before deployment; applied and pending identifiers:
+Approved schema-change artifact and outcome, if applicable:
+Readiness route, observed status, and dependency result:
+Version route and observed identifier:
+Smoke-test account roles, without credentials:
+Test purchase-request identifier:
+Observed create, submit, review, and approval outcomes:
+Observed final state and attributable history:
+Correlation value and reviewed, redacted log excerpt location:
+Controlled change: expected port 5187; configured port 5188
+Failure time, request status or error, and process-log observation:
+Wrong-port probe observation:
+Recovery action and time:
+Repeated readiness and version observations:
+Safe post-recovery check against the test request:
+Artifact checksum comparison:
+Migration list after recovery:
+Outstanding failure or discrepancy:
+Evidence file locations and reviewer:
+
+Verified course plan date: 2026-11-04

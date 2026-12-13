@@ -1,0 +1,55 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 47: Release defense
+Resource: Release defense integrity checklist
+Purpose: Provides a final quality check before presenting the release defense.
+
+RELEASE IDENTITY
+
+[ ] The defense identifies the exact release version.
+[ ] The source commit is recorded.
+[ ] The artifact and target environment are identifiable.
+[ ] Test, deployment, and runtime evidence belongs to the same release candidate.
+
+DECISIONS
+
+[ ] The architecture boundary is described by responsibility and dependency direction.
+[ ] The persistence and migration approach is stated precisely.
+[ ] The concurrency decision explains the effect of a stale update.
+[ ] Workflow enforcement is distinguished from UI presentation.
+[ ] Server-side access enforcement is supported by denial evidence.
+[ ] The testing strategy distinguishes isolated, integrated, and deployed evidence.
+[ ] Observability claims identify concrete logs, correlation, health, or measurements.
+[ ] Deployment and recovery methods match the procedures actually used.
+
+ALTERNATIVES AND TRADEOFFS
+
+[ ] Each major decision includes at least one reasonable alternative.
+[ ] The defense explains the pressure that separated the options.
+[ ] Alternatives are not included merely to make the selected option look superior.
+[ ] Each important decision has a practical revisit trigger.
+
+EVIDENCE
+
+[ ] Every major claim points to a named artifact, command, test, record, or observation.
+[ ] Evidence records the relevant version, environment, and result.
+[ ] A screenshot is accompanied by enough context to reproduce or interpret it.
+[ ] Test evidence is not described as proof beyond the tested conditions.
+[ ] Local evidence is not presented as deployed-environment evidence.
+[ ] Simulators, substitutes, and test identities are identified accurately.
+
+ASSUMPTIONS AND LIMITATIONS
+
+[ ] Each environmental assumption states what happens if it is false.
+[ ] Each unresolved limitation states its practical effect.
+[ ] Important assumptions and limitations have a next verification action.
+[ ] Recovery rehearsal scope is identified accurately.
+[ ] External services are not described as verified when only a simulator was exercised.
+
+PRESENTATION
+
+[ ] The defense begins with release identity and supported business scope.
+[ ] Each decision follows decision, reason, alternative, evidence, and limitation.
+[ ] Vague words such as secure, scalable, production-ready, and fully tested are removed or immediately defined by verified behavior.
+[ ] Long code tours that do not support a decision have been removed.
+[ ] The final claims agree with the available evidence and stated uncertainty.
+
+Verified course plan date: 2026-11-04

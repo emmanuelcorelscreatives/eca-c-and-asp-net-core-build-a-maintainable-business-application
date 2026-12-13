@@ -1,0 +1,39 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 26: Authentication
+Resource: Local authentication exercise reference
+Purpose: Provide the exact local code and requests used to establish and inspect a simulated account identity.
+
+Use an existing .NET 10 purchase-request application that does not already configure Identity. From its application project directory, inspect the target framework and packages with `dotnet --version` and `dotnet list package`. Add compatible versions of `Microsoft.AspNetCore.Identity.EntityFrameworkCore` and `Microsoft.EntityFrameworkCore.InMemory` with `dotnet add package Microsoft.AspNetCore.Identity.EntityFrameworkCore` and `dotnet add package Microsoft.EntityFrameworkCore.InMemory`.
+
+Create `DemoIdentityDbContext.cs`:
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+public sealed class DemoIdentityDbContext(DbContextOptions<DemoIdentityDbContext> options) : IdentityDbContext<IdentityUser>(options);
+
+In `Program.cs`, add the required using directives and place these registrations before `builder.Build()`:
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddDbContext<DemoIdentityDbContext>(options => options.UseInMemoryDatabase("DemoIdentity"));
+    builder.Services.AddIdentityApiEndpoints<IdentityUser>().AddEntityFrameworkStores<DemoIdentityDbContext>();
+    builder.Services.AddAuthorization();
+}
+
+Place this demonstration pipeline and these routes after `builder.Build()`, preserving existing application middleware and routes:
+if (app.Environment.IsDevelopment())
+{
+    app.UseAuthentication();
+    app.UseAuthorization();
+    app.MapGroup("/demo-identity").MapIdentityApi<IdentityUser>();
+    app.MapGet("/auth/whoami", (HttpContext context, UserManager<IdentityUser> users) =>
+    {
+        var id = users.GetUserId(context.User);
+        return id is null ? Results.Unauthorized() : Results.Ok(new { userId = id });
+    }).RequireAuthorization();
+}
+If the application already calls `UseAuthorization`, retain that call and insert `UseAuthentication` before it rather than adding a duplicate. Keep `UseAuthentication` after existing routing middleware, if present.
+
+In a bash-compatible terminal, run `ASPNETCORE_ENVIRONMENT=Development dotnet run --no-launch-profile --urls http://localhost:5080`. In another terminal, request `curl -i http://localhost:5080/auth/whoami`. Register the exercise account with `curl -i -H 'Content-Type: application/json' -d '{"email":"alex@example.test","password":"LocalDemo_2026!"}' http://localhost:5080/demo-identity/register`. Sign in with `curl -sS -o /dev/null -w '%{http_code}\n' -c cookies.txt -H 'Content-Type: application/json' -d '{"email":"alex@example.test","password":"LocalDemo_2026!"}' 'http://localhost:5080/demo-identity/login?useCookies=true'`. Compare two calls to `curl -i -b cookies.txt http://localhost:5080/auth/whoami` with a call that omits `-b cookies.txt`. Delete `cookies.txt` afterward. These shell commands use bash quoting; in PowerShell, set the Development environment variable with `$env:ASPNETCORE_ENVIRONMENT='Development'` and use `curl.exe` with PowerShell-appropriate quoting, or run the shown commands in a bash-compatible shell.
+
+ASP.NET Core documents Identity API registration, its Entity Framework Core store, and the in-memory exercise store. ([learn.microsoft.com](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity-api-authorization?view=aspnetcore-10.0)) Its documented login option selects cookies when `useCookies` is true. ([learn.microsoft.com](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity-api-authorization?view=aspnetcore-10.0)) `UserManager.GetUserId` reads the user ID claim and may return null. ([learn.microsoft.com](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.identity.usermanager-1.getuserid?view=aspnetcore-10.0)) Authentication middleware precedes authorization middleware in the documented cookie-authentication pipeline. ([learn.microsoft.com](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/cookie?view=aspnetcore-10.0&utm_source=openai))
+
+Verified course plan date: 2026-11-04

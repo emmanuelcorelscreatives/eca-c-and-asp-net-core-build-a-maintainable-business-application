@@ -1,0 +1,99 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 20: Boundary validation
+Resource: Boundary validation demonstration
+Purpose: Recreate the input model, validation endpoint, and HTTP checks without a database.
+
+Create a separate controller-based project if needed:
+
+dotnet new webapi --use-controllers -o PurchaseValidationDemo
+cd PurchaseValidationDemo
+
+Add PurchaseRequestInput.cs at the project root:
+
+using System.ComponentModel.DataAnnotations;
+
+public sealed class PurchaseRequestInput
+{
+    [Required]
+    [StringLength(120, MinimumLength = 3)]
+    public string? Title { get; init; }
+
+    [Required]
+    [MinLength(1)]
+    public List<RequestLineInput>? Lines { get; init; }
+}
+
+public sealed class RequestLineInput
+{
+    [Required]
+    public string? ItemName { get; init; }
+
+    [Required]
+    [Range(1, 1000)]
+    public int? Quantity { get; init; }
+}
+
+For the separate project, replace Program.cs with:
+
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllers(options =>
+{
+    options.ModelMetadataDetailsProviders.Add(
+        new SystemTextJsonValidationMetadataProvider());
+});
+
+var app = builder.Build();
+app.MapControllers();
+app.Run();
+
+If using your existing application, edit its existing AddControllers registration and retain its other setup instead of replacing Program.cs.
+
+Add Controllers/PurchaseRequestsController.cs:
+
+using Microsoft.AspNetCore.Mvc;
+
+[ApiController]
+[Route("api/purchase-requests")]
+public sealed class PurchaseRequestsController : ControllerBase
+{
+    [HttpPost("validate")]
+    public IActionResult Validate([FromBody] PurchaseRequestInput input)
+    {
+        return Ok(new { valid = true });
+    }
+}
+
+Run in one terminal:
+
+dotnet run --no-launch-profile -- --urls http://localhost:5055
+
+Run each request separately in another bash-compatible terminal. These examples use shell single quotes; adapt quoting for PowerShell and invoke curl.exe explicitly there.
+
+Complete input:
+curl -i -sS -X POST http://localhost:5055/api/purchase-requests/validate -H 'Content-Type: application/json' --data-binary '{"title":"Office chairs","lines":[{"itemName":"Chair","quantity":2}]}'
+
+Missing title:
+curl -i -sS -X POST http://localhost:5055/api/purchase-requests/validate -H 'Content-Type: application/json' --data-binary '{"lines":[{"itemName":"Chair","quantity":2}]}'
+
+Missing quantity:
+curl -i -sS -X POST http://localhost:5055/api/purchase-requests/validate -H 'Content-Type: application/json' --data-binary '{"title":"Office chairs","lines":[{"itemName":"Chair"}]}'
+
+Empty lines:
+curl -i -sS -X POST http://localhost:5055/api/purchase-requests/validate -H 'Content-Type: application/json' --data-binary '{"title":"Office chairs","lines":[]}'
+
+Quantity outside range:
+curl -i -sS -X POST http://localhost:5055/api/purchase-requests/validate -H 'Content-Type: application/json' --data-binary '{"title":"Office chairs","lines":[{"itemName":"Chair","quantity":0}]}'
+
+Malformed JSON:
+curl -i -sS -X POST http://localhost:5055/api/purchase-requests/validate -H 'Content-Type: application/json' --data-binary '{"title":'
+
+Wrong JSON type:
+curl -i -sS -X POST http://localhost:5055/api/purchase-requests/validate -H 'Content-Type: application/json' --data-binary '{"title":"Office chairs","lines":[{"itemName":"Chair","quantity":"many"}]}'
+
+No request body:
+curl -i -sS -X POST http://localhost:5055/api/purchase-requests/validate -H 'Content-Type: application/json' --data-binary ''
+
+For each request, inspect the actual HTTP status and body. The endpoint checks boundary input only; it does not persist a purchase request.
+
+Verified course plan date: 2026-11-04

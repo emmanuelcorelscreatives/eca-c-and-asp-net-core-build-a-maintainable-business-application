@@ -1,0 +1,162 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 14: Entities and relationships
+Resource: PurchaseModel mapping exercise
+Purpose: Complete runnable entity model and metadata inspection used in the lesson.
+
+Requires the .NET 10 SDK. In a terminal, run:
+
+dotnet new console --framework net10.0 -n PurchaseModel
+cd PurchaseModel
+dotnet package add Microsoft.EntityFrameworkCore.Sqlite --version 10.0.0
+
+Create Models.cs:
+
+namespace PurchaseModel;
+
+public class User
+{
+    public int Id { get; set; }
+    public string DisplayName { get; set; } = null!;
+    public ICollection<PurchaseRequest> Requests { get; } = new List<PurchaseRequest>();
+    public ICollection<ApprovalHistory> HistoryEntries { get; } = new List<ApprovalHistory>();
+}
+
+public class PurchaseRequest
+{
+    public int Id { get; set; }
+    public int RequestedByUserId { get; set; }
+    public User RequestedByUser { get; set; } = null!;
+    public string Purpose { get; set; } = null!;
+    public string? Notes { get; set; }
+    public ICollection<PurchaseRequestLine> Lines { get; } = new List<PurchaseRequestLine>();
+    public ICollection<ApprovalHistory> HistoryEntries { get; } = new List<ApprovalHistory>();
+}
+
+public class PurchaseRequestLine
+{
+    public int Id { get; set; }
+    public int PurchaseRequestId { get; set; }
+    public PurchaseRequest PurchaseRequest { get; set; } = null!;
+    public string Description { get; set; } = null!;
+    public int Quantity { get; set; }
+    public decimal UnitPrice { get; set; }
+}
+
+public class ApprovalHistory
+{
+    public int Id { get; set; }
+    public int PurchaseRequestId { get; set; }
+    public PurchaseRequest PurchaseRequest { get; set; } = null!;
+    public int ActorUserId { get; set; }
+    public User Actor { get; set; } = null!;
+    public DateTimeOffset OccurredAt { get; set; }
+    public string Action { get; set; } = null!;
+    public string? Reason { get; set; }
+}
+
+Create PurchaseDbContext.cs:
+
+using Microsoft.EntityFrameworkCore;
+
+namespace PurchaseModel;
+
+public class PurchaseDbContext : DbContext
+{
+    public PurchaseDbContext(DbContextOptions<PurchaseDbContext> options) : base(options) { }
+
+    public DbSet<User> Users => Set<User>();
+    public DbSet<PurchaseRequest> PurchaseRequests => Set<PurchaseRequest>();
+    public DbSet<PurchaseRequestLine> PurchaseRequestLines => Set<PurchaseRequestLine>();
+    public DbSet<ApprovalHistory> ApprovalHistoryEntries => Set<ApprovalHistory>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<User>().HasKey(u => u.Id);
+        modelBuilder.Entity<PurchaseRequest>().HasKey(r => r.Id);
+        modelBuilder.Entity<PurchaseRequestLine>().HasKey(l => l.Id);
+        modelBuilder.Entity<ApprovalHistory>().HasKey(h => h.Id);
+
+        modelBuilder.Entity<User>()
+            .Property(u => u.DisplayName).IsRequired().HasMaxLength(200);
+        modelBuilder.Entity<PurchaseRequest>()
+            .Property(r => r.Purpose).IsRequired().HasMaxLength(500);
+        modelBuilder.Entity<PurchaseRequest>()
+            .Property(r => r.Notes).HasMaxLength(1000);
+        modelBuilder.Entity<PurchaseRequestLine>()
+            .Property(l => l.Description).IsRequired().HasMaxLength(300);
+        modelBuilder.Entity<PurchaseRequestLine>()
+            .Property(l => l.UnitPrice).HasPrecision(18, 2);
+        modelBuilder.Entity<ApprovalHistory>()
+            .Property(h => h.Action).IsRequired().HasMaxLength(100);
+        modelBuilder.Entity<ApprovalHistory>()
+            .Property(h => h.Reason).HasMaxLength(1000);
+
+        modelBuilder.Entity<User>()
+            .HasMany(u => u.Requests)
+            .WithOne(r => r.RequestedByUser)
+            .HasForeignKey(r => r.RequestedByUserId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<PurchaseRequest>()
+            .HasMany(r => r.Lines)
+            .WithOne(l => l.PurchaseRequest)
+            .HasForeignKey(l => l.PurchaseRequestId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<PurchaseRequest>()
+            .HasMany(r => r.HistoryEntries)
+            .WithOne(h => h.PurchaseRequest)
+            .HasForeignKey(h => h.PurchaseRequestId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<User>()
+            .HasMany(u => u.HistoryEntries)
+            .WithOne(h => h.Actor)
+            .HasForeignKey(h => h.ActorUserId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+Replace Program.cs with:
+
+using Microsoft.EntityFrameworkCore;
+using PurchaseModel;
+
+var options = new DbContextOptionsBuilder<PurchaseDbContext>()
+    .UseSqlite("Data Source=:memory:")
+    .Options;
+
+using var db = new PurchaseDbContext(options);
+
+foreach (var entity in db.Model.GetEntityTypes().OrderBy(e => e.ClrType.Name))
+{
+    var key = entity.FindPrimaryKey()!;
+    Console.WriteLine($"{entity.ClrType.Name} key: {string.Join(", ", key.Properties.Select(p => p.Name))}");
+
+    foreach (var property in entity.GetProperties().OrderBy(p => p.Name))
+    {
+        Console.WriteLine($"  {property.Name}: {(property.IsNullable ? "optional" : "required")}");
+    }
+
+    foreach (var foreignKey in entity.GetForeignKeys()
+                 .OrderBy(k => k.PrincipalEntityType.ClrType.Name))
+    {
+        var foreignKeyNames = string.Join(", ", foreignKey.Properties.Select(p => p.Name));
+        var principalKeyNames = string.Join(", ", foreignKey.PrincipalKey.Properties.Select(p => p.Name));
+        Console.WriteLine(
+            $"  {foreignKeyNames} -> {foreignKey.PrincipalEntityType.ClrType.Name}.{principalKeyNames}; " +
+            $"required: {foreignKey.IsRequired}; one-to-many: {!foreignKey.IsUnique}");
+    }
+}
+
+Run:
+
+dotnet build
+dotnet run
+
+Inspect the output for four entity keys; four required, one-to-many foreign keys; and optional Notes and Reason properties. The program inspects EF Core's model without creating tables or saving records.
+
+Verified course plan date: 2026-11-04

@@ -1,0 +1,66 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 2: Types and nullability
+Resource: PurchaseTypes finished example
+Purpose: A complete Program.cs for comparing type choices and checking optional values.
+
+Replace the contents of Program.cs with:
+
+var request = new PurchaseRequest("Avery", null, 3, 24.50m, null);
+
+int originalQuantity = request.Quantity;
+int revisedQuantity = originalQuantity;
+revisedQuantity = 4;
+Console.WriteLine($"Original quantity: {originalQuantity}; local copy: {revisedQuantity}");
+
+var alias = request;
+Console.WriteLine(ReferenceEquals(request, alias));
+
+if (request.Justification is string justification)
+{
+    Console.WriteLine($"Justification characters: {justification.Length}");
+}
+else
+{
+    Console.WriteLine("No justification supplied.");
+}
+
+if (request.NeededBy is DateOnly date)
+{
+    Console.WriteLine($"Needed by: {date:yyyy-MM-dd}");
+}
+else
+{
+    Console.WriteLine("No date requested.");
+}
+
+string explanationLabel = request.Justification ?? "No justification supplied";
+Console.WriteLine(explanationLabel);
+
+public sealed class PurchaseRequest
+{
+    public string RequestedBy { get; }
+    public string? Justification { get; }
+    public int Quantity { get; }
+    public decimal UnitPrice { get; }
+    public DateOnly? NeededBy { get; }
+
+    public PurchaseRequest(
+        string requestedBy,
+        string? justification,
+        int quantity,
+        decimal unitPrice,
+        DateOnly? neededBy)
+    {
+        ArgumentNullException.ThrowIfNull(requestedBy);
+        RequestedBy = requestedBy;
+        Justification = justification;
+        Quantity = quantity;
+        UnitPrice = unitPrice;
+        NeededBy = neededBy;
+    }
+}
+
+In PurchaseTypes.csproj, confirm that its PropertyGroup contains <Nullable>enable</Nullable>. From the PurchaseTypes directory, run dotnet build and dotnet run.
+
+Source grounding for type semantics, nullable analysis, diagnostic behavior, decimal literals, and nullable value types: ([learn.microsoft.com](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/?utm_source=openai))
+
+Verified course plan date: 2026-11-04

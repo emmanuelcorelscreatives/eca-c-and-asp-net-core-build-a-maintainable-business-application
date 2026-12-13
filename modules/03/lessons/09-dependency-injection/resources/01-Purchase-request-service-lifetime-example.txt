@@ -1,0 +1,78 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 9: Dependency injection
+Resource: Purchase-request service lifetime example
+Purpose: Complete Program.cs for reproducing the three registrations and inspecting their behavior across web requests.
+
+Create a project with: dotnet new web -n PurchaseRequests --no-https
+Enter it with: cd PurchaseRequests
+Replace Program.cs with:
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddScoped<RequestContext>();
+builder.Services.AddTransient<PurchaseSummaryFormatter>();
+builder.Services.AddSingleton<ApplicationInfo>();
+builder.Services.AddScoped<PurchaseRequestService>();
+
+var app = builder.Build();
+
+app.MapGet("/purchase-requests/summary", (
+    PurchaseRequestService service,
+    RequestContext context,
+    PurchaseSummaryFormatter formatter,
+    ApplicationInfo info) =>
+    Results.Ok(new
+    {
+        summary = service.Summarize("Office paper", 2),
+        sameRequestContext = ReferenceEquals(service.Context, context),
+        newFormatterForEndpoint = !ReferenceEquals(service.Formatter, formatter),
+        sameApplicationInfo = ReferenceEquals(service.AppInfo, info),
+        requestScopeId = context.Id,
+        applicationId = info.Id
+    }));
+
+app.Run("http://localhost:5087");
+
+public sealed class RequestContext
+{
+    public Guid Id { get; } = Guid.NewGuid();
+}
+
+public sealed class PurchaseSummaryFormatter
+{
+    public string Format(string item, int quantity) => $"{quantity} x {item}";
+}
+
+public sealed class ApplicationInfo
+{
+    public Guid Id { get; } = Guid.NewGuid();
+}
+
+public sealed class PurchaseRequestService
+{
+    private readonly PurchaseSummaryFormatter _formatter;
+
+    public RequestContext Context { get; }
+    public PurchaseSummaryFormatter Formatter => _formatter;
+    public ApplicationInfo AppInfo { get; }
+
+    public PurchaseRequestService(
+        RequestContext context,
+        PurchaseSummaryFormatter formatter,
+        ApplicationInfo appInfo)
+    {
+        Context = context;
+        _formatter = formatter;
+        AppInfo = appInfo;
+    }
+
+    public string Summarize(string item, int quantity) =>
+        _formatter.Format(item, quantity);
+}
+
+Run from the PurchaseRequests directory with: dotnet run -e Development --no-launch-profile
+Open: http://localhost:5087/purchase-requests/summary
+Refresh once to make a second request. Within each response, all three comparison values should be true. Between responses from the same running process, requestScopeId should differ and applicationId should match. The identifier values themselves are generated at runtime.
+
+To inspect an unsafe capture, stop the running app, temporarily replace builder.Services.AddScoped<PurchaseRequestService>(); with builder.Services.AddSingleton<PurchaseRequestService>();, and run the same command in Development. Inspect the lifetime-validation error. Restore AddScoped<PurchaseRequestService>(); before continuing.
+
+Verified course plan date: 2026-11-04

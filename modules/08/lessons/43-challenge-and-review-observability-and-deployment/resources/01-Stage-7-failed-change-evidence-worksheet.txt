@@ -1,0 +1,48 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 43: Challenge and review: Observability and deployment
+Resource: Stage 7 failed-change evidence worksheet
+Purpose: Preserve the trigger, observed deployment state, recovery decision, and repeatable verification in one ordered record.
+
+Target and deliverable:
+Deployment procedure and smoke-test command used:
+Expected image reference and tested build identifier:
+Previous tested image reference and compatibility evidence:
+Expected last migration ID:
+
+Baseline, before the change:
+Time:
+Running app image reference and image identifier:
+Applied migration IDs:
+Readiness status and response:
+Purchase-request smoke-test action and result:
+
+Trigger:
+Time:
+Confirmed that the two image references differed:
+Compatibility check passed:
+Change executed: export APP_IMAGE="$PREVIOUS_IMAGE"; docker compose up -d --no-deps app
+Actual command outcome:
+
+Investigation, after the change:
+Time:
+Running app image reference and image identifier:
+Applied migration IDs:
+Readiness status and response:
+Purchase-request smoke-test action and result:
+Relevant timestamped log entries or correlation values, with sensitive data removed:
+Diagnosis: distinguish release identity, database state, and observed behavior.
+
+Recovery decision:
+Documented procedure and compatibility condition used:
+Reason for restoring the approved app image or choosing the documented forward-fix path:
+Correction command and actual outcome:
+
+Verification after correction:
+Time:
+Running app image reference and image identifier compared with tested build:
+Applied migration IDs compared with baseline:
+Readiness status and response compared with baseline:
+Purchase-request smoke-test action and result compared with baseline:
+Any remaining failure and action taken:
+Evidence locations:
+
+Verified course plan date: 2026-11-04

@@ -1,0 +1,13 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 12: Guided build: ASP.NET request pipeline
+Resource: Application settings
+Purpose: Required, nonconfidential configuration for the runnable example.
+
+Add this top-level section to PurchaseRequests.Api/appsettings.json, preserving the file's other existing sections:
+
+"PurchaseRequests": {
+  "CurrencyCode": "USD"
+}
+
+If the existing file contains another top-level property before or after this section, separate the properties with a comma so the complete file remains valid JSON.
+
+Verified course plan date: 2026-11-04

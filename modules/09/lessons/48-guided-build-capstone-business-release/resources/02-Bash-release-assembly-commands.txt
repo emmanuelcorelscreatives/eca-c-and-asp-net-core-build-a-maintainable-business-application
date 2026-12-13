@@ -1,0 +1,25 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 48: Guided build: Capstone business release
+Resource: Bash release assembly commands
+Purpose: Provide an adaptable command sequence for packaging an already implemented solution on a Bash-based system.
+
+Run at the repository root. The example assumes PurchaseRequests.sln and src/PurchaseRequests.Web/PurchaseRequests.Web.csproj exist, out/ is ignored, and the maintained release documents have been committed. Replace project names and documented routes with those in your application. Stop if a check fails.
+
+git status --short
+git rev-parse HEAD
+mkdir -p out/package/evidence
+dotnet test PurchaseRequests.sln -c Release > out/package/evidence/01-tests.txt 2>&1
+echo $?
+cat out/package/evidence/01-tests.txt
+dotnet publish src/PurchaseRequests.Web/PurchaseRequests.Web.csproj -c Release -o out/publish
+cp -R out/publish out/package/app
+cp -R release/. out/package/
+git rev-parse HEAD > out/package/commit.txt
+
+After completing and recording the application-specific deployment and workflow checks, confirm the package contents and archive them:
+
+tar -czf out/purchase-requests-release.tar.gz -C out/package .
+sha256sum out/purchase-requests-release.tar.gz
+
+Record the actual checksum alongside the distributed archive. Do not run the archive step before the observed evidence has been added to the package.
+
+Verified course plan date: 2026-11-04

@@ -1,0 +1,7 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 18: Guided build: EF Core and business persistence
+Resource: Technical grounding
+Purpose: References supporting the example’s tooling, migration, tracking, and concurrency behavior.
+
+The matching 10.0.14 SQLite, design, and local-tool packages are published for the demonstrated setup. ([nuget.org](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.SQLite?utm_source=openai)) EF Core records applied migrations in its migrations-history table; the command-line tool creates and applies them. ([learn.microsoft.com](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/?utm_source=openai)) AddDbContext registers a scoped context by default, and no-tracking queries are suited to read-only work. ([learn.microsoft.com](https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/?utm_source=openai)) SQLite does not supply database-generated concurrency tokens; EF Core uses a configured token’s original value to detect a conflicting update. ([learn.microsoft.com](https://learn.microsoft.com/en-us/ef/core/providers/sqlite/limitations?utm_source=openai))
+
+Verified course plan date: 2026-11-04

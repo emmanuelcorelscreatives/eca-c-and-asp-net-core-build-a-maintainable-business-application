@@ -1,0 +1,127 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 33: Integration tests
+Resource: PurchaseRequests.IntegrationTests/PurchaseRequestTests.cs
+Purpose: Supply the test host, controlled identity and SQLite connection, HTTP test, and stored-data assertions.
+
+using System.Data.Common;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Xunit;
+
+public sealed class PurchaseFactory : WebApplicationFactory<Program>
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IDbContextOptionsConfiguration<PurchaseDbContext>>();
+            services.RemoveAll<DbContextOptions<PurchaseDbContext>>();
+
+            services.AddSingleton<DbConnection>(_ =>
+            {
+                var connection = new SqliteConnection("Data Source=:memory:");
+                connection.Open();
+                return connection;
+            });
+
+            services.AddDbContext<PurchaseDbContext>((sp, options) =>
+                options.UseSqlite(sp.GetRequiredService<DbConnection>()));
+
+            services.AddAuthentication(options =>
+                {
+                    options.DefaultAuthenticateScheme = "Test";
+                    options.DefaultChallengeScheme = "Test";
+                })
+                .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(
+                    "Test", _ => { });
+        });
+    }
+}
+
+public sealed class TestAuthHandler(
+    IOptionsMonitor<AuthenticationSchemeOptions> options,
+    ILoggerFactory logger,
+    UrlEncoder encoder)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        if (Request.Headers.Authorization.ToString() != "Test")
+            return Task.FromResult(AuthenticateResult.NoResult());
+
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, "requester-42")
+        };
+        var identity = new ClaimsIdentity(claims, "Test");
+        var principal = new ClaimsPrincipal(identity);
+        var ticket = new AuthenticationTicket(principal, "Test");
+
+        return Task.FromResult(AuthenticateResult.Success(ticket));
+    }
+}
+
+public sealed record CreateResponse(Guid Id, string Status);
+
+public sealed class PurchaseRequestTests
+{
+    [Fact]
+    public async Task Authenticated_post_creates_a_request_and_stores_its_owner()
+    {
+        using var factory = new PurchaseFactory();
+        using var client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                AllowAutoRedirect = false
+            });
+
+        using (var setupScope = factory.Services.CreateScope())
+        {
+            var setupDb = setupScope.ServiceProvider
+                .GetRequiredService<PurchaseDbContext>();
+            await setupDb.Database.EnsureCreatedAsync();
+        }
+
+        using var message = new HttpRequestMessage(HttpMethod.Post, "/requests")
+        {
+            Content = JsonContent.Create(new { title = "Replacement monitors" })
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Test");
+
+        using var response = await client.SendAsync(message);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<CreateResponse>();
+        Assert.NotNull(body);
+        Assert.NotEqual(Guid.Empty, body.Id);
+        Assert.Equal("Draft", body.Status);
+        Assert.Equal($"/requests/{body.Id}",
+            response.Headers.Location?.ToString());
+
+        using var verifyScope = factory.Services.CreateScope();
+        var db = verifyScope.ServiceProvider
+            .GetRequiredService<PurchaseDbContext>();
+        var row = Assert.Single(
+            await db.Requests.AsNoTracking().ToListAsync());
+
+        Assert.Equal(body.Id, row.Id);
+        Assert.Equal("Replacement monitors", row.Title);
+        Assert.Equal("requester-42", row.RequesterId);
+        Assert.Equal("Draft", row.Status);
+    }
+}
+
+Verified course plan date: 2026-11-04

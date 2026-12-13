@@ -1,0 +1,16 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 48: Guided build: Capstone business release
+Resource: Package consistency check
+Purpose: Catch mismatched documents, binaries, and evidence before distribution.
+
+[ ] The source and maintained release documents were settled before the commit identifier was captured.
+[ ] The final test run has its actual output, observed exit status, and test counts recorded.
+[ ] The published application was produced from the intended revision.
+[ ] The package contains app/, commit.txt, START-HERE.md, EVIDENCE.md, DECISIONS.md, RECOVERY.md, HANDOVER.md, and the numbered evidence files.
+[ ] Deployment/readiness, successful journey, denial, and authorized retry have observations from the tested target.
+[ ] Documented routes, configuration method, database procedure, and identities match what the demonstration used.
+[ ] No distributed file or capture contains a password, token, connection string, or unnecessary personal information.
+[ ] Decisions and recovery instructions describe this build and target environment.
+[ ] Open limits are stated; discrepancies are not relabeled as passes.
+[ ] The archive checksum has been recorded with the archive being handed over.
+
+Verified course plan date: 2026-11-04

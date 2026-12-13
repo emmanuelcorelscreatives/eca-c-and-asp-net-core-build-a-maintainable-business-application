@@ -1,0 +1,24 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 13: Challenge and review: ASP.NET request pipeline
+Resource: Stage 2 defect review record
+Purpose: Preserve the triggering changes, genuine failure outputs, corrections, and final verification together.
+
+Save as evidence/stage2-review.txt and fill from your own run.
+
+Project or commit tested:
+Environment and command used:
+Configuration defect — exact key removed:
+Configuration defect — relevant line copied from evidence/config-failure.txt:
+Configuration defect — did startup reach a listening state?
+Configuration defect — cause:
+Configuration correction — restored value and relevant line from evidence/config-corrected.txt:
+Lifetime defect — exact registration changed:
+Lifetime defect — relevant line copied from evidence/lifetime-failure.txt:
+Lifetime defect — constructor dependency and why the lifetimes conflict:
+Lifetime correction — final registrations:
+Final startup — relevant line from evidence/corrected-start.txt:
+Final request — status and body copied from evidence/corrected-request.txt:
+Final assessment — how the observed result meets the working application's acceptance condition:
+
+Keep the original failure logs unchanged. If you repeat a run, record which run supplied the quoted observation.
+
+Verified course plan date: 2026-11-04

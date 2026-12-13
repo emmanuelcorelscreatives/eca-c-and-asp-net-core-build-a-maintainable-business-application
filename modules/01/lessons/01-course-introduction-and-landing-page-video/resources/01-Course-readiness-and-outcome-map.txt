@@ -1,0 +1,15 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 1: Course Introduction and Landing-Page Video
+Resource: Course readiness and outcome map
+Purpose: Help the student identify starting skills and connect each stage to a final-project component and evidence to retain.
+
+Starting-skill check — mark each as comfortable or needing a refresh: (1) read basic code and follow variables, conditions, and function calls; (2) recognize an HTTP request and response; (3) recognize relational tables and connected records; (4) use Git to track changes.
+
+Keep this purchase-request journey in view: employee enters request → application checks it → authorized staff reviews it → server determines the permitted outcome → request and important history remain available.
+
+Eight-stage map: 1. C# and application foundations — running skeleton and core rules. 2. ASP.NET Core request pipeline — runnable endpoints and consistent failure responses. 3. Entity Framework Core and persistence — stored requests, applied migration, detected competing update. 4. Validation and workflow — checked input, controlled actions, attributable history. 5. Identity and administrative interface — authenticated staff actions enforced on the server. 6. Testing and maintainable design — repeatable checks and clear responsibilities. 7. Observability and deployment — identifiable release, smoke test, and failed-change response. 8. Capstone business release — one assembled application with evidence and handover.
+
+For each stage, record: What did I build? What did I try? What did I observe? Which artifact or result did I retain? What should another developer be able to repeat?
+
+Final-outcome check: demonstrate a working API and administrative journey; show server-enforced failure for invalid or unauthorized actions; retain automated test results for representative rules and difficult cases; identify the running release and its smoke-test result; retain a rehearsed failed-change response; provide handover instructions another developer can follow. Leave an item unchecked until you have the corresponding artifact or observed result.
+
+Verified course plan date: 2026-11-04

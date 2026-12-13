@@ -1,0 +1,15 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 34: Test data
+Resource: Test independence commands
+Purpose: Run representative tests alone, together, and as part of the complete integration-test project.
+
+dotnet add tests/PurchaseRequests.IntegrationTests/PurchaseRequests.IntegrationTests.csproj package Microsoft.Extensions.TimeProvider.Testing
+
+dotnet test tests/PurchaseRequests.IntegrationTests/PurchaseRequests.IntegrationTests.csproj --filter "FullyQualifiedName~PurchaseRequestApiTests.create_returns_a_draft_with_fixed_timestamp"
+
+dotnet test tests/PurchaseRequests.IntegrationTests/PurchaseRequests.IntegrationTests.csproj --filter "FullyQualifiedName~PurchaseRequestApiTests.submit_changes_own_draft_to_submitted"
+
+dotnet test tests/PurchaseRequests.IntegrationTests/PurchaseRequests.IntegrationTests.csproj --filter "FullyQualifiedName~PurchaseRequestApiTests"
+
+dotnet test tests/PurchaseRequests.IntegrationTests/PurchaseRequests.IntegrationTests.csproj
+
+Verified course plan date: 2026-11-04

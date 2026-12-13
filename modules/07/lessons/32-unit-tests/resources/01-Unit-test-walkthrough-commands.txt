@@ -1,0 +1,19 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 32: Unit tests
+Resource: Unit-test walkthrough commands
+Purpose: Create and run the self-contained domain-rule example from an empty working folder.
+
+From an empty working folder, run:
+
+mkdir PurchaseRequests.UnitTests
+cd PurchaseRequests.UnitTests
+dotnet new classlib -n PurchaseRequests.Domain -f net10.0
+dotnet new xunit -n PurchaseRequests.Domain.Tests -f net10.0
+dotnet reference add PurchaseRequests.Domain/PurchaseRequests.Domain.csproj --project PurchaseRequests.Domain.Tests/PurchaseRequests.Domain.Tests.csproj
+
+Open PurchaseRequests.UnitTests in Visual Studio Code. In the Explorer, delete PurchaseRequests.Domain/Class1.cs and PurchaseRequests.Domain.Tests/UnitTest1.cs. Create the two .cs files supplied with this lesson, then run:
+
+dotnet test PurchaseRequests.Domain.Tests/PurchaseRequests.Domain.Tests.csproj
+
+For the controlled boundary check, temporarily change `if (Total > limit)` to `if (Total >= limit)` in PurchaseRequest.cs, run the same dotnet test command, restore `>`, and run it again. Read your actual terminal output at each run.
+
+Verified course plan date: 2026-11-04

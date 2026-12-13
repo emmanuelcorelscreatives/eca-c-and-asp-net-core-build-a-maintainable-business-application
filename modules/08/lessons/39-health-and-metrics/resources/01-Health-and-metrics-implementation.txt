@@ -1,0 +1,77 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 39: Health and metrics
+Resource: Health and metrics implementation
+Purpose: Copyable health-check configuration, approval metric type, and local inspection commands.
+
+Use your API project's actual DbContext type in place of PurchaseRequestDbContext if its name differs. Choose a Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore package version compatible with the project's framework and Entity Framework Core version.
+
+From the API project directory:
+dotnet add package Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore
+
+Program.cs — add the using directive:
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+
+After the existing DbContext registration:
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<PurchaseRequestDbContext>(
+        name: "purchase-db",
+        tags: ["ready"]);
+
+builder.Services.AddSingleton<ApprovalMetrics>();
+
+After the existing middleware and before app.Run():
+app.MapHealthChecks("/healthz/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+});
+
+app.MapHealthChecks("/healthz/live", new HealthCheckOptions
+{
+    Predicate = _ => false
+});
+
+ApprovalMetrics.cs:
+using System.Diagnostics.Metrics;
+
+public sealed class ApprovalMetrics : IDisposable
+{
+    private readonly Meter _meter = new("PurchaseRequests.Approvals");
+    private readonly Counter<long> _decisions;
+    private readonly Histogram<double> _duration;
+
+    public ApprovalMetrics()
+    {
+        _decisions = _meter.CreateCounter<long>(
+            "purchase_requests.approval.decisions");
+        _duration = _meter.CreateHistogram<double>(
+            "purchase_requests.approval.decision.duration",
+            unit: "s");
+    }
+
+    public void RecordDecision(string outcome, double durationSeconds)
+    {
+        if (outcome is not ("approved" or "rule_blocked"))
+            throw new ArgumentOutOfRangeException(nameof(outcome));
+
+        var tag = new KeyValuePair<string, object?>("outcome", outcome);
+        _decisions.Add(1, tag);
+        _duration.Record(durationSeconds, tag);
+    }
+
+    public void Dispose() => _meter.Dispose();
+}
+
+In the existing approval operation, use System.Diagnostics.Stopwatch to time its decision work. Call RecordDecision("approved", elapsedSeconds) only after a successful approval has been saved. Call RecordDecision("rule_blocked", elapsedSeconds) only for a completed decision blocked by an existing business rule. Do not record either outcome for an exception or an incomplete operation.
+
+Local checks:
+dotnet run --urls http://localhost:5000
+curl -i http://localhost:5000/healthz/ready
+curl -i http://localhost:5000/healthz/live
+
+Local metric inspection, in another terminal:
+dotnet tool install --global dotnet-counters
+dotnet-counters ps
+dotnet-counters monitor --process-id <PID> --counters Microsoft.AspNetCore.Hosting,PurchaseRequests.Approvals
+
+Replace <PID> with the process ID observed for the running API. Install the tool only if it is not already available. Check probe failure only against a disposable local database.
+
+Verified course plan date: 2026-11-04

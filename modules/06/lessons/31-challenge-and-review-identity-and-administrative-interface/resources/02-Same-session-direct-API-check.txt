@@ -1,0 +1,20 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 31: Challenge and review: Identity and administrative interface
+Resource: Same-session direct API check
+Purpose: Provide an editable browser Console example for sending an approval POST as the signed-in requester rather than through the administrative form.
+
+Run on a page of the same application origin while signed in as the controlled requester. Replace the example path, request ID, reason body, and anti-forgery header with the application’s actual approval contract. Obtain a valid token through the application’s existing mechanism if the endpoint requires one; an absent token may produce a bad-request response rather than evidence of authorization denial.
+
+const headers = { 'Content-Type': 'application/json' };
+const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+if (token) headers['RequestVerificationToken'] = token;
+const response = await fetch('/api/requests/42/approve', {
+  method: 'POST',
+  credentials: 'same-origin',
+  headers,
+  body: JSON.stringify({ reason: 'Reviewed' })
+});
+console.log(response.status, response.redirected, response.url);
+
+Inspect the actual POST in the browser Network panel. If the application authenticates its API with bearer tokens instead of the browser session, use the requester’s own token in the established API client rather than copying an approver credential. Recheck persisted state and history after the attempt.
+
+Verified course plan date: 2026-11-04

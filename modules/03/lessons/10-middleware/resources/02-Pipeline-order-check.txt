@@ -1,0 +1,15 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 10: Middleware
+Resource: Pipeline order check
+Purpose: A compact reference for reasoning about a new middleware component.
+
+□ Identify which requests must pass through the component.
+□ Decide whether it needs routing to have selected an endpoint.
+□ Decide whether it needs an authenticated user; configure authentication before placing middleware that depends on one.
+□ Check whether it calls next, handles the request itself, or can do either.
+□ Check what its code does before and after next, including when downstream code throws.
+□ Put an exception handler before the downstream components whose failures it must catch.
+□ Test a normal request, a short-circuited request, and a thrown exception rather than inferring behavior from file order alone.
+
+ASP.NET Core invokes middleware in registration order for the incoming request and returns through preceding middleware in reverse order. ([learn.microsoft.com](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/middleware?view=aspnetcore-10.0)) A component that does not call next short-circuits later components, while earlier components can still finish their work. ([learn.microsoft.com](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/middleware?view=aspnetcore-10.0&utm_source=openai)) Exception-handling middleware catches exceptions from components after it; it cannot replace a response that has already started. ([learn.microsoft.com](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-10.0&utm_source=openai)) Explicit routing places endpoint selection before middleware that needs the selected endpoint; minimal applications can otherwise add routing automatically. ([learn.microsoft.com](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/middleware?view=aspnetcore-10.0)) Authentication belongs after routing and does not by itself reject every unauthenticated request. ([learn.microsoft.com](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/middleware?view=aspnetcore-10.0&utm_source=openai))
+
+Verified course plan date: 2026-11-04

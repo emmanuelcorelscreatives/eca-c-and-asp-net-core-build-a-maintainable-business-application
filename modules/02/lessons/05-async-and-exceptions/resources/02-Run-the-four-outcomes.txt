@@ -1,0 +1,17 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 5: Async and exceptions
+Resource: Run the four outcomes
+Purpose: Create the console project and repeat each demonstrated outcome from its project directory.
+
+dotnet new console -n AsyncRequests
+cd AsyncRequests
+
+Replace Program.cs with the supplied Program.cs content, then run:
+
+dotnet run
+dotnet run -- missing
+dotnet run -- cancel
+dotnet run -- failure
+
+The final command deliberately leaves an unexpected exception unhandled.
+
+Verified course plan date: 2026-11-04

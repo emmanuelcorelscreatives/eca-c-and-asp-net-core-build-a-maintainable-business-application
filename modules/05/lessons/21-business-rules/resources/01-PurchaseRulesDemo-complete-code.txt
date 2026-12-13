@@ -1,0 +1,110 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 21: Business rules
+Resource: PurchaseRulesDemo complete code
+Purpose: Copyable Program.cs for the independent business-rule demonstration.
+
+Replace the contents of Program.cs with the following code:
+
+var rules = new PurchaseRules();
+var purchase = new PurchaseFacts(1200m, 1);
+var context = new ApprovalContext(1500m, 2000m);
+
+Show("Eligibility", rules.CheckEligibility(purchase));
+Show("One quote", rules.CheckApproval(purchase, context));
+Show("Two quotes", rules.CheckApproval(new PurchaseFacts(1200m, 2), context));
+Show("Over cap", rules.CheckApproval(new PurchaseFacts(6000m, 2), context));
+Show("Short budget", rules.CheckApproval(
+    new PurchaseFacts(1200m, 2), new ApprovalContext(1100m, 2000m)));
+Show("Low signing limit", rules.CheckApproval(
+    new PurchaseFacts(1200m, 2), new ApprovalContext(1500m, 1000m)));
+
+static void Show(string label, RuleDecision decision) =>
+    Console.WriteLine($"{label}: {decision.Code} | {decision.Message}");
+
+public sealed class PurchaseFacts
+{
+    public decimal Total { get; }
+    public int QuoteCount { get; }
+
+    public PurchaseFacts(decimal total, int quoteCount)
+    {
+        if (total <= 0m)
+            throw new ArgumentOutOfRangeException(nameof(total));
+        if (quoteCount < 0)
+            throw new ArgumentOutOfRangeException(nameof(quoteCount));
+
+        Total = total;
+        QuoteCount = quoteCount;
+    }
+}
+
+public sealed class ApprovalContext
+{
+    public decimal AvailableBudget { get; }
+    public decimal SigningLimit { get; }
+
+    public ApprovalContext(decimal availableBudget, decimal signingLimit)
+    {
+        if (availableBudget < 0m)
+            throw new ArgumentOutOfRangeException(nameof(availableBudget));
+        if (signingLimit < 0m)
+            throw new ArgumentOutOfRangeException(nameof(signingLimit));
+
+        AvailableBudget = availableBudget;
+        SigningLimit = signingLimit;
+    }
+}
+
+public sealed record RuleDecision(bool Allowed, string Code, string Message)
+{
+    public static RuleDecision Permit() =>
+        new(true, "Allowed", "Purchase satisfies this rule.");
+
+    public static RuleDecision Deny(string code, string message) =>
+        new(false, code, message);
+}
+
+public sealed class PurchaseRules
+{
+    private const decimal PurchaseCap = 5000m;
+    private const decimal QuoteThreshold = 1000m;
+    private const int MinimumQuotes = 2;
+
+    public RuleDecision CheckEligibility(PurchaseFacts purchase)
+    {
+        if (purchase.Total > PurchaseCap)
+            return RuleDecision.Deny(
+                "PurchaseCapExceeded", "Total exceeds the 5000 purchase cap.");
+
+        return RuleDecision.Permit();
+    }
+
+    public RuleDecision CheckApproval(
+        PurchaseFacts purchase, ApprovalContext context)
+    {
+        var eligibility = CheckEligibility(purchase);
+        if (!eligibility.Allowed)
+            return eligibility;
+
+        if (purchase.Total >= QuoteThreshold &&
+            purchase.QuoteCount < MinimumQuotes)
+            return RuleDecision.Deny(
+                "AdditionalQuoteRequired",
+                "Purchases of 1000 or more need two quotes.");
+
+        if (purchase.Total > context.AvailableBudget)
+            return RuleDecision.Deny(
+                "InsufficientBudget",
+                "Available budget does not cover the purchase.");
+
+        if (purchase.Total > context.SigningLimit)
+            return RuleDecision.Deny(
+                "SigningLimitExceeded",
+                "Purchase exceeds the signing limit.");
+
+        return RuleDecision.Permit();
+    }
+}
+
+From the project directory, run: dotnet run
+
+Verified course plan date: 2026-11-04

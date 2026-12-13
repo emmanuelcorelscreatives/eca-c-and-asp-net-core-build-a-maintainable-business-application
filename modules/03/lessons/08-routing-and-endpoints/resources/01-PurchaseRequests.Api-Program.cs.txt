@@ -1,0 +1,73 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 8: Routing and endpoints
+Resource: PurchaseRequests.Api Program.cs
+Purpose: Complete runnable route-and-handler example using an in-memory application object.
+
+Replace Program.cs in an ASP.NET Core empty web project targeting net10.0 with the following:
+
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+var requests = new PurchaseRequestApplication();
+
+app.MapGet("/purchase-requests", () => Results.Ok(requests.List()));
+
+app.MapGet("/purchase-requests/{id:int}", (int id) =>
+{
+    var request = requests.Find(id);
+    return request is null ? Results.NotFound() : Results.Ok(request);
+});
+
+app.MapPost("/purchase-requests", (CreatePurchaseRequest input) =>
+{
+    var created = requests.Create(input.Title);
+    return created is null
+        ? Results.BadRequest()
+        : Results.Created($"/purchase-requests/{created.Id}", created);
+});
+
+app.Run();
+
+record CreatePurchaseRequest(string? Title);
+record PurchaseRequest(int Id, string Title);
+
+sealed class PurchaseRequestApplication
+{
+    private readonly object _gate = new();
+    private readonly List<PurchaseRequest> _requests = [];
+    private int _nextId = 1;
+
+    public PurchaseRequest[] List()
+    {
+        lock (_gate)
+        {
+            return _requests.ToArray();
+        }
+    }
+
+    public PurchaseRequest? Find(int id)
+    {
+        lock (_gate)
+        {
+            return _requests.FirstOrDefault(request => request.Id == id);
+        }
+    }
+
+    public PurchaseRequest? Create(string? title)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            return null;
+        }
+
+        lock (_gate)
+        {
+            var request = new PurchaseRequest(_nextId++, title);
+            _requests.Add(request);
+            return request;
+        }
+    }
+}
+
+The sample PurchaseRequestApplication makes this project runnable on its own. When connecting your Stage 1 foundation, replace its List, Find, and Create calls with your existing in-memory application operations while retaining their business rules outside the handlers.
+
+Verified course plan date: 2026-11-04

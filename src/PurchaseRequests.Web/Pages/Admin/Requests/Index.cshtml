@@ -1,0 +1,20 @@
+@page
+@model PurchaseRequests.Web.Pages.Admin.Requests.IndexModel
+<!doctype html><html lang="en"><head><title>Purchase review</title></head><body>
+<h1>Submitted purchase requests</h1>
+<form method="get"><label asp-for="Search">Search by title</label><input asp-for="Search"><button>Search</button></form>
+@if (Model.Requests.Count == 0)
+{
+    <p>No submitted requests match.</p>
+}
+else
+{
+    <p>Showing up to 100 results.</p>
+    <table><caption>Submitted requests</caption><thead><tr><th scope="col">Request ID</th><th scope="col">Title</th><th scope="col">Requester ID</th><th scope="col">Status</th><th scope="col">Total</th></tr></thead><tbody>
+    @foreach (var r in Model.Requests)
+    {
+        <tr><td><a asp-page="./Review" asp-route-id="@r.Id">@r.Id</a></td><td>@r.Title</td><td>@r.RequesterId</td><td>@r.Status</td><td>@r.Total.ToString("0.00")</td></tr>
+    }
+    </tbody></table>
+}
+<a href="/Login">Account and sign out</a></body></html>

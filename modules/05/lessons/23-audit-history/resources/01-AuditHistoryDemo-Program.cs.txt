@@ -1,0 +1,152 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 23: Audit history
+Resource: AuditHistoryDemo Program.cs
+Purpose: Complete runnable code for the local audit-history demonstration.
+
+using Microsoft.EntityFrameworkCore;
+
+var options = new DbContextOptionsBuilder<PurchaseDb>()
+    .UseSqlite("Data Source=audit-history-demo.db")
+    .Options;
+var clock = TimeProvider.System;
+int approvedId;
+int rejectedId;
+
+// This database file is disposable. Each run starts it again.
+using (var db = new PurchaseDb(options))
+{
+    db.Database.EnsureDeleted();
+    db.Database.EnsureCreated();
+
+    var first = new PurchaseRequest();
+    var second = new PurchaseRequest();
+    db.Requests.AddRange(first, second);
+    db.SaveChanges();
+    approvedId = first.Id;
+    rejectedId = second.Id;
+}
+
+Change(approvedId, HistoryAction.Submitted, "employee-42",
+    "Ready for manager review", clock, options);
+Change(approvedId, HistoryAction.Approved, "manager-17",
+    "Budget reviewed; approved", clock, options);
+Change(rejectedId, HistoryAction.Submitted, "employee-56",
+    "Ready for manager review", clock, options);
+Change(rejectedId, HistoryAction.Rejected, "manager-17",
+    "Funding unavailable this cycle", clock, options);
+
+try
+{
+    Change(approvedId, HistoryAction.Rejected, "manager-17",
+        "Changed my mind", clock, options);
+}
+catch (InvalidOperationException ex)
+{
+    Console.WriteLine($"Rejected invalid change: {ex.Message}");
+}
+
+using (var review = new PurchaseDb(options))
+{
+    foreach (var request in review.Requests.AsNoTracking().OrderBy(r => r.Id))
+    {
+        Console.WriteLine($"Request {request.Id}: {request.Status}");
+        var entries = review.History.AsNoTracking()
+            .Where(h => h.PurchaseRequestId == request.Id)
+            .OrderBy(h => h.Id)
+            .ToList();
+
+        foreach (var entry in entries)
+        {
+            Console.WriteLine(
+                $"  {entry.OccurredAtUtc:O} | {entry.ActorId} | " +
+                $"{entry.Action} | {entry.Reason}");
+        }
+    }
+}
+
+static void Change(
+    int requestId, HistoryAction action, string actorId, string reason,
+    TimeProvider clock, DbContextOptions<PurchaseDb> options)
+{
+    using var db = new PurchaseDb(options);
+    var request = db.Requests.Include(r => r.History)
+        .Single(r => r.Id == requestId);
+    request.Apply(action, actorId, reason, clock);
+    db.SaveChanges();
+}
+
+public enum RequestStatus { Draft, Submitted, Approved, Rejected }
+public enum HistoryAction { Submitted, Approved, Rejected }
+
+public sealed class PurchaseRequest
+{
+    public int Id { get; set; }
+    public RequestStatus Status { get; private set; } = RequestStatus.Draft;
+    public List<RequestHistory> History { get; } = [];
+
+    public void Apply(
+        HistoryAction action, string actorId, string reason, TimeProvider clock)
+    {
+        if (string.IsNullOrWhiteSpace(actorId))
+            throw new ArgumentException("Actor is required.", nameof(actorId));
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new ArgumentException("Reason is required.", nameof(reason));
+        ArgumentNullException.ThrowIfNull(clock);
+
+        var next = (Status, action) switch
+        {
+            (RequestStatus.Draft, HistoryAction.Submitted)
+                => RequestStatus.Submitted,
+            (RequestStatus.Submitted, HistoryAction.Approved)
+                => RequestStatus.Approved,
+            (RequestStatus.Submitted, HistoryAction.Rejected)
+                => RequestStatus.Rejected,
+            _ => throw new InvalidOperationException("Transition not allowed.")
+        };
+
+        Status = next;
+        History.Add(new RequestHistory
+        {
+            PurchaseRequestId = Id,
+            ActorId = actorId.Trim(),
+            OccurredAtUtc = clock.GetUtcNow(),
+            Action = action,
+            Reason = reason.Trim()
+        });
+    }
+}
+
+public sealed class RequestHistory
+{
+    public int Id { get; set; }
+    public int PurchaseRequestId { get; set; }
+    public string ActorId { get; set; } = "";
+    public DateTimeOffset OccurredAtUtc { get; set; }
+    public HistoryAction Action { get; set; }
+    public string Reason { get; set; } = "";
+}
+
+public sealed class PurchaseDb(DbContextOptions<PurchaseDb> options)
+    : DbContext(options)
+{
+    public DbSet<PurchaseRequest> Requests => Set<PurchaseRequest>();
+    public DbSet<RequestHistory> History => Set<RequestHistory>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<PurchaseRequest>()
+            .Property(r => r.Status).HasConversion<string>();
+        modelBuilder.Entity<RequestHistory>()
+            .Property(h => h.Action).HasConversion<string>();
+        modelBuilder.Entity<RequestHistory>()
+            .Property(h => h.ActorId).IsRequired();
+        modelBuilder.Entity<RequestHistory>()
+            .Property(h => h.Reason).IsRequired();
+        modelBuilder.Entity<RequestHistory>()
+            .HasOne<PurchaseRequest>()
+            .WithMany(r => r.History)
+            .HasForeignKey(h => h.PurchaseRequestId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+Verified course plan date: 2026-11-04

@@ -1,0 +1,25 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 12: Guided build: ASP.NET request pipeline
+Resource: Build and request commands
+Purpose: Commands to create, run, and manually inspect the API and its expected HTTP outcomes.
+
+Create and run, from a terminal:
+
+dotnet --list-sdks
+dotnet new web -n PurchaseRequests.Api -f net10.0
+cd PurchaseRequests.Api
+# Replace Program.cs and add the PurchaseRequests section to appsettings.json.
+dotnet build
+dotnet run --no-launch-profile --urls http://localhost:5080
+
+In a second terminal on macOS or Linux:
+
+curl -i -H "Accept: application/json" http://localhost:5080/api/purchase-requests
+curl -i -H "Accept: application/json" -H "Content-Type: application/json" -d '{"description":"Replacement laptop","amount":1250.00}' http://localhost:5080/api/purchase-requests
+# Copy the actual Location path from the POST response and append it to http://localhost:5080 for a GET.
+curl -i -H "Accept: application/json" http://localhost:5080/api/purchase-requests
+curl -i -H "Accept: application/json" http://localhost:5080/api/purchase-requests/00000000-0000-0000-0000-000000000000
+curl -i -H "Accept: application/json" -H "Content-Type: application/json" -d '{"description":" ","amount":1250.00}' http://localhost:5080/api/purchase-requests
+
+In PowerShell, use curl.exe in place of curl for each HTTP command. For the temporary unexpected-failure check, add `throw new InvalidOperationException("Demonstration failure");` in PurchaseRequestService.Create immediately before `var request = new PurchaseRequest(`, restart the server, and repeat the valid POST. Remove that line and restart once more before keeping the finished project.
+
+Verified course plan date: 2026-11-04

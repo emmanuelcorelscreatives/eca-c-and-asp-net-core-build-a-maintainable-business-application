@@ -1,0 +1,6 @@
+{
+  "schema": "csharp-stage7-plan-v1",
+  "lane": "saved-l43-compose",
+  "expected_image": "fixture:approved",
+  "previous_image": "fixture:previous"
+}

@@ -1,0 +1,7 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 21: Business rules
+Resource: Source grounding
+Purpose: Backstage factual grounding; not spoken or displayed in the lesson.
+
+The .NET console-project creation command and its name option are documented by Microsoft. ([learn.microsoft.com](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-new?utm_source=openai)) Microsoft documents running a project with dotnet run. ([learn.microsoft.com](https://learn.microsoft.com/dotnet/core/tools/dotnet-run?utm_source=openai)) Microsoft's C# reference describes decimal as suitable for financial amounts. ([learn.microsoft.com](https://learn.microsoft.com/en-us/dotnet/articles/csharp/language-reference/keywords/decimal?utm_source=openai)) Microsoft's controller guidance separates business concerns from controller responsibilities. ([learn.microsoft.com](https://learn.microsoft.com/en-us/aspnet/core/mvc/controllers/actions?view=aspnetcore-8.0&utm_source=openai)) Microsoft's C# documentation describes the properties supplied by positional records. ([learn.microsoft.com](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record?utm_source=openai))
+
+Verified course plan date: 2026-11-04

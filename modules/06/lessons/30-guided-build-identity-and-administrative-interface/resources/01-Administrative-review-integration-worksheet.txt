@@ -1,0 +1,65 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 30: Guided build: Identity and administrative interface
+Resource: Administrative review integration worksheet
+Purpose: Connect the demonstrated pages and API endpoint to the student's existing Identity, purchase-request persistence, and approval workflow without duplicating business rules.
+
+Use the names of your existing request entity, database context, and workflow service where they differ. Keep the same loaded-request authorization rule in both POST handlers.
+
+Identity and policies in Program.cs:
+- If your existing Identity setup uses AddDefaultIdentity<IdentityUser>(), add .AddRoles<IdentityRole>() before .AddEntityFrameworkStores<YourIdentityContext>(). Apply any necessary Identity schema migration to the existing identity store.
+- AddRazorPages(options => options.Conventions.AuthorizeFolder("/Admin", "CanReview"));
+- AddAuthorization(options => { options.AddPolicy("CanReview", p => p.RequireRole("Reviewer")); options.AddPolicy("CanApprove", p => p.RequireRole("Reviewer").AddRequirements(new DifferentRequesterRequirement())); });
+- Register the authorization handler through dependency injection. Retain UseAuthentication() before UseAuthorization().
+
+Resource requirement pattern:
+public sealed class DifferentRequesterRequirement : IAuthorizationRequirement;
+
+public sealed class DifferentRequesterHandler
+    : AuthorizationHandler<DifferentRequesterRequirement, PurchaseRequest>
+{
+    protected override Task HandleRequirementAsync(
+        AuthorizationHandlerContext context,
+        DifferentRequesterRequirement requirement,
+        PurchaseRequest request)
+    {
+        var actorId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (actorId is not null && request.RequesterId != actorId)
+            context.Succeed(requirement);
+        return Task.CompletedTask;
+    }
+}
+
+Add using directives for Microsoft.AspNetCore.Authorization, System.Security.Claims, and your entity namespace. This handler assumes RequesterId stores the same stable Identity user ID type as the name-identifier claim. If your stored owner key uses another type, compare matching stable keys instead. Register this handler as IAuthorizationHandler.
+
+List page: Pages/Admin/Requests/Index.cshtml and Index.cshtml.cs. Query the requests awaiting review into a read-only projection. Display a link to the details route using each stored ID. Keep the folder authorization rule in place even if navigation hides the link.
+
+Detail page: Pages/Admin/Requests/Details.cshtml and Details.cshtml.cs. On GET, load the request, its lines, and its history; calculate whether the approval form should be shown. On POST, load the request again; return NotFound() for a missing ID; call authorization.AuthorizeAsync(User, request, "CanApprove"); return Forbid() on failure. Validate a bound reason input. Call the existing approval operation with the request ID, stable actor ID, and reason only after validation and authorization. Translate the operation's invalid-state outcome into a visible model-level error and a successful outcome into RedirectToPage with the request ID. Redisplay the loaded request whenever returning Page(). Do not bind owner, total, or status from the form.
+
+Razor form pattern:
+<form method="post">
+    <div asp-validation-summary="ModelOnly"></div>
+    <label asp-for="Input.Reason"></label>
+    <textarea asp-for="Input.Reason"></textarea>
+    <span asp-validation-for="Input.Reason"></span>
+    <button type="submit">Approve</button>
+</form>
+
+Keep ordinary encoded Razor output for all stored request and history text. Define Input.Reason as a required string with a suitable maximum length, and check ModelState.IsValid on POST. The Form Tag Helper provides the form's antiforgery token.
+
+Direct API: map POST /api/requests/{id:guid}/approve and require CanReview. For a JSON request authenticated with the same browser cookie, explicitly validate its antiforgery token using IAntiforgery.ValidateRequestAsync(HttpContext); treat AntiforgeryValidationException as a bad request. Read the JSON reason, validate it, reload the request, and call AuthorizeAsync(User, request, "CanApprove"). Call the same approval operation as the page. Return not found, forbidden, validation failure, conflict, or success according to the operation's actual outcome. Do not assume the page policy automatically covers this endpoint.
+
+Same-origin browser Console call from the second request's detail page; replace the ID with that page's actual request ID:
+const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+const response = await fetch('/api/requests/REPLACE_WITH_ACTUAL_REQUEST_ID/approve', {
+  method: 'POST',
+  credentials: 'same-origin',
+  headers: {
+    'Content-Type': 'application/json',
+    'RequestVerificationToken': token
+  },
+  body: JSON.stringify({ reason: 'Reviewed against the submitted request' })
+});
+console.log(response.status, await response.text());
+
+After each valid approval, reload the detail page and inspect the stored status and attributable history. Preserve the page route, endpoint route, and the observed result for the stage brief.
+
+Verified course plan date: 2026-11-04

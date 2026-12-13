@@ -1,0 +1,64 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 40: Release configuration
+Resource: PowerShell release and local comparison
+Purpose: Repeatable commands for building one archive and running two locally configured copies.
+
+Run from a Git repository root with a .NET 10 SDK installed. Commit the new project, the generated dependency lock file, and the SDK selection before the release build. If global.json already exists, retain the repository's SDK policy and use its selected SDK.
+
+# Preparation, before committing:
+dotnet --version
+dotnet --list-runtimes
+git status --short
+$sdk = dotnet --version
+if (-not (Test-Path .\global.json)) {
+    dotnet new globaljson --sdk-version $sdk --roll-forward disable
+}
+dotnet restore .\PurchaseRequests.ReleaseDemo\PurchaseRequests.ReleaseDemo.csproj --use-lock-file
+Add-Content .\.gitignore '/out/'
+# Commit source, global.json if newly created, packages.lock.json, and .gitignore.
+# Check that the source working tree is clean:
+git status --porcelain
+
+# Release build; stop if any command fails:
+$ErrorActionPreference = 'Stop'
+if (git status --porcelain) { throw 'Commit or resolve working-tree changes first.' }
+$version = '1.0.0'
+$revision = git rev-parse HEAD
+$sdk = dotnet --version
+dotnet restore .\PurchaseRequests.ReleaseDemo\PurchaseRequests.ReleaseDemo.csproj --locked-mode
+if ($LASTEXITCODE -ne 0) { throw 'Locked restore failed.' }
+if (Test-Path .\out\publish) { Remove-Item .\out\publish -Recurse -Force }
+dotnet publish .\PurchaseRequests.ReleaseDemo\PurchaseRequests.ReleaseDemo.csproj -c Release -o .\out\publish --no-restore -p:Version=$version -p:ContinuousIntegrationBuild=true
+if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
+@{ Version = $version; Revision = $revision; SdkVersion = $sdk } |
+    ConvertTo-Json |
+    Set-Content .\out\publish\release.json -Encoding utf8
+Get-Content .\out\publish\release.json
+$archive = ".\out\purchase-requests-$version-$($revision.Substring(0,12)).zip"
+Compress-Archive -Path .\out\publish\* -DestinationPath $archive -Force
+Get-FileHash $archive -Algorithm SHA256
+Expand-Archive -Path $archive -DestinationPath .\out\slot-a -Force
+Expand-Archive -Path $archive -DestinationPath .\out\slot-b -Force
+
+# In PowerShell window A, starting at the repository root:
+Push-Location .\out\slot-a
+$env:ASPNETCORE_ENVIRONMENT = 'Production'
+$env:ASPNETCORE_URLS = 'http://127.0.0.1:5080'
+$env:Release__Target = 'staging'
+$env:Release__DemoSecret = 'local-demo-only'
+dotnet .\PurchaseRequests.ReleaseDemo.dll
+
+# In PowerShell window B, starting at the repository root:
+Push-Location .\out\slot-b
+$env:ASPNETCORE_ENVIRONMENT = 'Production'
+$env:ASPNETCORE_URLS = 'http://127.0.0.1:5081'
+$env:Release__Target = 'production'
+$env:Release__DemoSecret = 'local-demo-only'
+dotnet .\PurchaseRequests.ReleaseDemo.dll
+
+# In PowerShell window C:
+Invoke-RestMethod http://127.0.0.1:5080/release
+Invoke-RestMethod http://127.0.0.1:5081/release
+
+Stop each app with Ctrl+C. The example secret is disposable; never substitute a real secret into a transcript or release record.
+
+Verified course plan date: 2026-11-04

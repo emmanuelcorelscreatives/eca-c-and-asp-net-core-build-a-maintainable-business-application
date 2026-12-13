@@ -1,0 +1,29 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 8: Routing and endpoints
+Resource: Local endpoint commands
+Purpose: Reproduce the collection, create, individual-resource, and missing-resource requests.
+
+Create and start the sample:
+
+dotnet new web -n PurchaseRequests.Api -f net10.0
+cd PurchaseRequests.Api
+# Replace Program.cs with the accompanying complete example.
+dotnet run --no-launch-profile --urls http://localhost:5274
+
+In a second macOS or Linux terminal:
+
+curl -i http://localhost:5274/purchase-requests
+curl -i -X POST -H 'Content-Type: application/json' -d '{"title":"Monitor arm"}' http://localhost:5274/purchase-requests
+curl -i http://localhost:5274/purchase-requests
+curl -i http://localhost:5274/purchase-requests/1
+curl -i http://localhost:5274/purchase-requests/999
+curl -i http://localhost:5274/purchase-requests/not-a-number
+
+Use the id from the POST response's Location header instead of 1 if your process has already created another request. In Windows PowerShell, start the app with the same dotnet run command and use these request equivalents:
+
+Invoke-WebRequest -Uri 'http://localhost:5274/purchase-requests' -Method Get
+Invoke-WebRequest -Uri 'http://localhost:5274/purchase-requests' -Method Post -ContentType 'application/json' -Body '{"title":"Monitor arm"}'
+Invoke-WebRequest -Uri 'http://localhost:5274/purchase-requests/1' -Method Get
+
+For missing-resource checks in PowerShell, inspect the HTTP response status using your usual HTTP client; some PowerShell commands surface non-success statuses as errors.
+
+Verified course plan date: 2026-11-04

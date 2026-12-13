@@ -1,0 +1,16 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 33: Integration tests
+Resource: Sample project commands
+Purpose: Create a standalone .NET 10 version of the demonstrated API and integration-test projects.
+
+Run these commands in an empty working directory with the .NET 10 SDK installed. Replace the generated API Program.cs with the accompanying sample and replace the generated test file with the accompanying integration test.
+
+dotnet new web -n PurchaseRequests.Api -f net10.0
+dotnet new xunit -n PurchaseRequests.IntegrationTests -f net10.0
+dotnet add PurchaseRequests.Api/PurchaseRequests.Api.csproj package Microsoft.EntityFrameworkCore.Sqlite --version 10.0.*
+dotnet add PurchaseRequests.IntegrationTests/PurchaseRequests.IntegrationTests.csproj reference PurchaseRequests.Api/PurchaseRequests.Api.csproj
+dotnet add PurchaseRequests.IntegrationTests/PurchaseRequests.IntegrationTests.csproj package Microsoft.AspNetCore.Mvc.Testing --version 10.0.*
+dotnet test PurchaseRequests.IntegrationTests/PurchaseRequests.IntegrationTests.csproj
+
+The test project obtains the SQLite provider through its project reference to PurchaseRequests.Api. In an established application, use its actual project reference and provider package instead.
+
+Verified course plan date: 2026-11-04

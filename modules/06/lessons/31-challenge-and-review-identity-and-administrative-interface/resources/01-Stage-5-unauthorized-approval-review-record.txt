@@ -1,0 +1,30 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 31: Challenge and review: Identity and administrative interface
+Resource: Stage 5 unauthorized-approval review record
+Purpose: Capture repeatable evidence for the administrative and direct API denial checks without recording credentials.
+
+Environment and application version: ______
+Identity source: live provider / controlled simulated fixture (choose one): ______
+Requester account identifier, without secrets: ______
+Approver control account identifier, without secrets: ______
+Approval-policy condition the requester fails: ______
+Negative-test request ID: ______
+Starting state: ______
+Starting approval-history entry count or last entry: ______
+Administrative review route and method: ______
+Administrative expected result: no effective approval action; protected review access or submission denied as designed.
+Administrative observed response, redirect destination, and visible action: ______
+State and history after administrative attempt: ______
+API approval route and method: ______
+API authentication method used by requester: ______
+API request-body shape and anti-forgery mechanism, without token values: ______
+API expected result: signed-in requester denied; no state or approval-history change.
+API observed status, redirects, and response: ______
+State and history after API attempt: ______
+Separate control-request ID and approver-path observation: ______
+Correction location and reason, if needed: ______
+Fresh-request retest results for both paths: ______
+Conclusion supported by the recorded results: ______
+Evidence locations or redacted screenshots: ______
+Never store passwords, session cookies, bearer tokens, or anti-forgery token values in this record.
+
+Verified course plan date: 2026-11-04

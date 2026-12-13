@@ -1,0 +1,14 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 17: Transactions and concurrency
+Resource: Project setup
+Purpose: Create the scratch console project and run the concurrency demonstration.
+
+dotnet new console -f net10.0 -o ApprovalConcurrencyDemo
+cd ApprovalConcurrencyDemo
+dotnet package add Microsoft.EntityFrameworkCore.Sqlite --version 10.0.0
+
+Replace Program.cs with the companion resource, then run:
+dotnet run
+
+The program deletes and recreates approval-concurrency.db in this project directory on every run. Do not point this scratch demonstration at a database you need to retain.
+
+Verified course plan date: 2026-11-04

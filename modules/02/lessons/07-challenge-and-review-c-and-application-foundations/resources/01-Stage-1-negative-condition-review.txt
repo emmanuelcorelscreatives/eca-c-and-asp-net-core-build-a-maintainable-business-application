@@ -1,0 +1,37 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 7: Challenge and review: C# and application foundations
+Resource: Stage 1 negative-condition review
+Purpose: Record the input change, prediction, actual runs, and any correction without confusing expected behavior with observed evidence.
+
+Save as stage1-review.txt beside the Stage 1 project.
+
+Runnable project and command:
+
+Foundational rule being challenged:
+
+Original valid input:
+
+Observed baseline behavior (copy the relevant output or result fields):
+
+Exactly one changed input or condition:
+
+Prediction written before the negative run:
+
+Observed negative-run behavior (copy the relevant output, result fields, or exception type and message):
+
+Comparison: Did the observed behavior identify and reject or explicitly represent this invalid state? Explain using the output above.
+
+Correction, if needed: file and rule changed:
+
+Why that correction addresses the observed behavior:
+
+Observed negative-run behavior after correction, if applicable:
+
+Restored valid input:
+
+Observed valid-rerun behavior:
+
+Remaining limitation, if any:
+
+Reproduction steps for another developer: start with the recorded valid input; make the single recorded change; run the recorded command; compare the actual result with the negative-run observation; restore the valid input.
+
+Verified course plan date: 2026-11-04

@@ -1,0 +1,13 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 16: Queries and tracking
+Resource: Query-shape check
+Purpose: Check the behavior while adapting the example to the course application's existing context and migrated database.
+
+For the read: confirm that the result contains only needed fields; the line filter is inside the related-line projection; the read context has no tracked entries; and a missing request ID has an explicit outcome. Projection controls fetched fields, while no-tracking controls whether returned entities are retained by the context. ([learn.microsoft.com](https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying?utm_source=openai))
+
+For execution: confirm that composing Where and Select precedes the terminal operation SingleOrDefaultAsync. Query composition alone does not fetch results. ([learn.microsoft.com](https://learn.microsoft.com/en-us/ef/core/querying/overview?utm_source=openai))
+
+For the update: confirm that the entity query uses tracking, that the change and SaveChangesAsync use the same context, and that a fresh context reads back the saved field. ([learn.microsoft.com](https://learn.microsoft.com/en-us/ef/core/change-tracking/?utm_source=openai))
+
+For inspection: use ToQueryString() as a debugging view of the composed relational query, not as an independently executable command. ([learn.microsoft.com](https://learn.microsoft.com/en-us/dotnet/api/microsoft.entityframeworkcore.entityframeworkqueryableextensions.toquerystring?utm_source=openai))
+
+Verified course plan date: 2026-11-04

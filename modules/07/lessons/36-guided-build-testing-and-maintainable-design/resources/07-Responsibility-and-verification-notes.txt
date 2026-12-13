@@ -1,0 +1,14 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 36: Guided build: Testing and maintainable design
+Resource: Responsibility and verification notes
+Purpose: Carry the suite’s dependency direction and behavioral checks into the course application.
+
+Application rule: ApprovalRules decides whether an existing state permits approval; it depends on neither HTTP nor persistence.
+Application boundary: endpoints validate input, require the real approval policy, invoke the rule, and report persistence conflicts.
+Persistence: AppDbContext maps Version as a concurrency token; meaningful updates assign a new Version.
+Test-only infrastructure: TestAppFactory owns one temporary database per test and installs an identity substitute only in the test host. The application never reads X-Test-Role.
+Validation checks: invalid input yields a Title error and no row; valid input creates a row.
+Access checks: no identity is denied; a Requester is forbidden; neither changes the row; an Approver can change a submitted row.
+Concurrency checks: two contexts load one version; the first saves a new version; the stale save throws; a fresh read retains the first decision.
+Repeatability check: run an individual test and the whole suite; each integration test creates its own database and seed data.
+
+Verified course plan date: 2026-11-04

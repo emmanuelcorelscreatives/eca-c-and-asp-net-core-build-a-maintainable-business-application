@@ -1,0 +1,98 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 17: Transactions and concurrency
+Resource: Program.cs
+Purpose: Runnable two-context approval-related stale-write demonstration.
+
+using Microsoft.EntityFrameworkCore;
+
+var options = new DbContextOptionsBuilder<PurchaseDbContext>()
+    .UseSqlite("Data Source=approval-concurrency.db")
+    .Options;
+
+await using (var setup = new PurchaseDbContext(options))
+{
+    await setup.Database.EnsureDeletedAsync();
+    await setup.Database.EnsureCreatedAsync();
+
+    setup.Requests.Add(new PurchaseRequest
+    {
+        Id = 1,
+        Decision = "Pending",
+        ReviewNote = "Awaiting review"
+    });
+    await setup.SaveChangesAsync();
+}
+
+await using var first = new PurchaseDbContext(options);
+await using var second = new PurchaseDbContext(options);
+
+var firstCopy = await first.Requests.SingleAsync(request => request.Id == 1);
+var secondCopy = await second.Requests.SingleAsync(request => request.Id == 1);
+Console.WriteLine($"Loaded same version: {firstCopy.Version == secondCopy.Version}");
+
+var firstSaved = await SaveApprovalAsync(
+    first, firstCopy, "Approved", "Budget checked");
+var secondSaved = await SaveApprovalAsync(
+    second, secondCopy, "Approved", "Old note");
+
+await using var inspection = new PurchaseDbContext(options);
+var stored = await inspection.Requests.AsNoTracking()
+    .SingleAsync(request => request.Id == 1);
+
+Console.WriteLine($"First saved: {firstSaved}; second saved: {secondSaved}");
+Console.WriteLine($"Stored decision: {stored.Decision}; stored note: {stored.ReviewNote}");
+
+static async Task<bool> SaveApprovalAsync(
+    PurchaseDbContext context,
+    PurchaseRequest request,
+    string decision,
+    string reviewNote)
+{
+    request.Decision = decision;
+    request.ReviewNote = reviewNote;
+    request.Version = Guid.NewGuid();
+
+    try
+    {
+        await context.SaveChangesAsync();
+        return true;
+    }
+    catch (DbUpdateConcurrencyException ex)
+    {
+        var databaseValues = await ex.Entries.Single().GetDatabaseValuesAsync();
+        if (databaseValues is null)
+        {
+            Console.WriteLine("Request no longer exists.");
+        }
+        else
+        {
+            var storedDecision = databaseValues.GetValue<string>(
+                nameof(PurchaseRequest.Decision));
+            Console.WriteLine($"Conflict. Database decision: {storedDecision}");
+        }
+
+        return false;
+    }
+}
+
+public sealed class PurchaseRequest
+{
+    public int Id { get; set; }
+    public string Decision { get; set; } = "Pending";
+    public string ReviewNote { get; set; } = "";
+    public Guid Version { get; set; } = Guid.NewGuid();
+}
+
+public sealed class PurchaseDbContext(DbContextOptions<PurchaseDbContext> options)
+    : DbContext(options)
+{
+    public DbSet<PurchaseRequest> Requests => Set<PurchaseRequest>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<PurchaseRequest>()
+            .Property(request => request.Version)
+            .IsConcurrencyToken();
+    }
+}
+
+Verified course plan date: 2026-11-04

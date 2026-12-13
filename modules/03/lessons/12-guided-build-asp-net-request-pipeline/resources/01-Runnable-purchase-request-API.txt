@@ -1,0 +1,147 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 12: Guided build: ASP.NET request pipeline
+Resource: Runnable purchase-request API
+Purpose: Complete Program.cs for the in-memory guided build; replace the web template's Program.cs with this file.
+
+using System.Collections.Concurrent;
+using Microsoft.Extensions.Options;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddOptions<PurchaseRequestOptions>()
+    .Bind(builder.Configuration.GetSection("PurchaseRequests"))
+    .Validate(
+        options => options.CurrencyCode is { Length: 3 }
+            && options.CurrencyCode.All(c => c >= 'A' && c <= 'Z'),
+        "PurchaseRequests:CurrencyCode must contain three uppercase letters.")
+    .ValidateOnStart();
+
+builder.Services.AddSingleton<IPurchaseRequestStore, MemoryPurchaseRequestStore>();
+builder.Services.AddScoped<PurchaseRequestService>();
+builder.Services.AddTransient<PurchaseRequestViewFactory>();
+builder.Services.AddProblemDetails();
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+app.Use(async (context, next) =>
+{
+    var logger = context.RequestServices
+        .GetRequiredService<ILoggerFactory>()
+        .CreateLogger("PurchaseRequests.Requests");
+
+    logger.LogInformation("Handling {Method} {Path}",
+        context.Request.Method, context.Request.Path);
+
+    await next(context);
+
+    logger.LogInformation("Completed {StatusCode}",
+        context.Response.StatusCode);
+});
+
+var requests = app.MapGroup("/api/purchase-requests");
+
+requests.MapGet("/", (PurchaseRequestService service,
+    PurchaseRequestViewFactory views) =>
+    Results.Ok(service.GetAll().Select(views.ToView).ToArray()));
+
+requests.MapGet("/{id:guid}", (Guid id,
+    PurchaseRequestService service,
+    PurchaseRequestViewFactory views) =>
+{
+    var request = service.Find(id);
+    return request is null
+        ? Results.Problem(statusCode: 404,
+            title: "Purchase request not found")
+        : Results.Ok(views.ToView(request));
+});
+
+requests.MapPost("/", (CreatePurchaseRequest input,
+    PurchaseRequestService service,
+    PurchaseRequestViewFactory views) =>
+{
+    var outcome = service.Create(input);
+    if (outcome.Request is null)
+    {
+        return Results.Problem(statusCode: 400,
+            title: "Invalid purchase request",
+            detail: outcome.Error);
+    }
+
+    var view = views.ToView(outcome.Request);
+    return Results.Created($"/api/purchase-requests/{view.Id}", view);
+});
+
+app.Run();
+
+public sealed class PurchaseRequestOptions
+{
+    public string CurrencyCode { get; set; } = string.Empty;
+}
+
+public sealed record CreatePurchaseRequest(string Description, decimal Amount);
+
+public sealed record PurchaseRequest(
+    Guid Id, string Description, decimal Amount, string CurrencyCode);
+
+public sealed record PurchaseRequestView(
+    Guid Id, string Description, decimal Amount, string CurrencyCode);
+
+public sealed record CreateOutcome(PurchaseRequest? Request, string? Error);
+
+public interface IPurchaseRequestStore
+{
+    void Add(PurchaseRequest request);
+    PurchaseRequest? Find(Guid id);
+    IReadOnlyCollection<PurchaseRequest> GetAll();
+}
+
+public sealed class MemoryPurchaseRequestStore : IPurchaseRequestStore
+{
+    private readonly ConcurrentDictionary<Guid, PurchaseRequest> _requests = new();
+
+    public void Add(PurchaseRequest request) =>
+        _requests[request.Id] = request;
+
+    public PurchaseRequest? Find(Guid id) =>
+        _requests.TryGetValue(id, out var request) ? request : null;
+
+    public IReadOnlyCollection<PurchaseRequest> GetAll() =>
+        _requests.Values.ToArray();
+}
+
+public sealed class PurchaseRequestService(
+    IPurchaseRequestStore store,
+    IOptions<PurchaseRequestOptions> options)
+{
+    public IReadOnlyCollection<PurchaseRequest> GetAll() => store.GetAll();
+
+    public PurchaseRequest? Find(Guid id) => store.Find(id);
+
+    public CreateOutcome Create(CreatePurchaseRequest input)
+    {
+        if (string.IsNullOrWhiteSpace(input.Description))
+            return new(null, "A description is required.");
+
+        if (input.Amount <= 0)
+            return new(null, "The amount must be greater than zero.");
+
+        var request = new PurchaseRequest(
+            Guid.NewGuid(), input.Description, input.Amount,
+            options.Value.CurrencyCode);
+
+        store.Add(request);
+        return new(request, null);
+    }
+}
+
+public sealed class PurchaseRequestViewFactory
+{
+    public PurchaseRequestView ToView(PurchaseRequest request) =>
+        new(request.Id, request.Description,
+            request.Amount, request.CurrencyCode);
+}
+
+
+Verified course plan date: 2026-11-04

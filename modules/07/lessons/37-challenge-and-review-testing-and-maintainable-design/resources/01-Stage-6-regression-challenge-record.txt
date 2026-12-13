@@ -1,0 +1,39 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 37: Challenge and review: Testing and maintainable design
+Resource: Stage 6 regression challenge record
+Purpose: Keep the two controlled defects, their automated failing and passing evidence, and the correction rationale with the Stage 6 deliverable.
+
+Workspace or branch: ____________________
+Test project and runner: ____________________
+Baseline full-suite command: ____________________
+Baseline observed date, discovered tests, and result: ____________________
+Baseline output location: ____________________
+
+Approval defect
+Protected rule and production file: ____________________
+One reversible change made to production code: ____________________
+Rejected-request test name and command: ____________________
+Observed failing assertion and output location: ____________________
+What the failure shows about the weakened rule: ____________________
+Correction made to production code: ____________________
+Observed targeted rerun, including executed-test count: ____________________
+Why this correction restores the rule: ____________________
+
+Access defect
+Protected endpoint or handler and production file: ____________________
+Test identity and its missing permission: ____________________
+One reversible change made to the access gate: ____________________
+Direct-request integration test name and command: ____________________
+Observed response, failing assertion, and output location: ____________________
+Whether the request state changed: ____________________
+Correction made to production code: ____________________
+Observed targeted rerun, including executed-test count: ____________________
+Why this correction restores server-side access control: ____________________
+
+Final full-suite command: ____________________
+Observed discovered tests, failures, and output location: ____________________
+Final code diff reviewed; seeded defects absent: ____________________
+Stage 6 deliverable location: ____________________
+
+Use actual results. A build error, a fixture error, or zero selected tests is not evidence that a regression test detected either defect.
+
+Verified course plan date: 2026-11-04

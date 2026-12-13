@@ -1,0 +1,222 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 6: Guided build: C# and application foundations
+Resource: Purchase-request skeleton build reference
+Purpose: Complete commands and source files for following the guided build.
+
+Prerequisite: .NET 10 SDK. Run these commands from a parent folder in a terminal:
+
+dotnet --list-sdks
+mkdir PurchaseRequests
+cd PurchaseRequests
+dotnet new sln -n PurchaseRequests
+dotnet new classlib -o src/PurchaseRequests.Domain -f net10.0
+dotnet new console -o src/PurchaseRequests.Cli -f net10.0
+dotnet sln PurchaseRequests.slnx add src/PurchaseRequests.Domain/PurchaseRequests.Domain.csproj src/PurchaseRequests.Cli/PurchaseRequests.Cli.csproj
+dotnet reference add src/PurchaseRequests.Domain/PurchaseRequests.Domain.csproj --project src/PurchaseRequests.Cli/PurchaseRequests.Cli.csproj
+
+Delete src/PurchaseRequests.Domain/Class1.cs. Replace the generated Program.cs and create the other files below. The generated project files should contain <TargetFramework>net10.0</TargetFramework> and <Nullable>enable</Nullable>.
+
+FILE: src/PurchaseRequests.Domain/Result.cs
+namespace PurchaseRequests.Domain;
+
+public sealed class Result<T> where T : class
+{
+    public T? Value { get; }
+    public string? Error { get; }
+
+    private Result(T? value, string? error)
+    {
+        Value = value;
+        Error = error;
+    }
+
+    public static Result<T> Success(T value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return new Result<T>(value, null);
+    }
+
+    public static Result<T> Failure(string error)
+    {
+        if (string.IsNullOrWhiteSpace(error))
+            throw new ArgumentException("An error explanation is required.", nameof(error));
+
+        return new Result<T>(null, error);
+    }
+}
+
+FILE: src/PurchaseRequests.Domain/PurchaseLine.cs
+namespace PurchaseRequests.Domain;
+
+public sealed class PurchaseLine
+{
+    public string Description { get; }
+    public int Quantity { get; }
+    public decimal UnitPrice { get; }
+    public decimal Amount => Quantity * UnitPrice;
+
+    private PurchaseLine(string description, int quantity, decimal unitPrice)
+    {
+        Description = description;
+        Quantity = quantity;
+        UnitPrice = unitPrice;
+    }
+
+    public static Result<PurchaseLine> Create(
+        string? description, int quantity, decimal unitPrice)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+            return Result<PurchaseLine>.Failure("A description is required.");
+
+        if (quantity <= 0)
+            return Result<PurchaseLine>.Failure("Quantity must be positive.");
+
+        if (unitPrice <= 0)
+            return Result<PurchaseLine>.Failure("Unit price must be positive.");
+
+        return Result<PurchaseLine>.Success(
+            new PurchaseLine(description.Trim(), quantity, unitPrice));
+    }
+}
+
+FILE: src/PurchaseRequests.Domain/PurchaseRequest.cs
+namespace PurchaseRequests.Domain;
+
+public sealed class PurchaseRequest
+{
+    public string Requester { get; }
+    public IReadOnlyList<PurchaseLine> Lines { get; }
+    public decimal SpendingLimit { get; }
+    public decimal Total => Lines.Sum(line => line.Amount);
+    public bool FitsLimit => Total <= SpendingLimit;
+
+    private PurchaseRequest(
+        string requester, IReadOnlyList<PurchaseLine> lines, decimal spendingLimit)
+    {
+        Requester = requester;
+        Lines = lines;
+        SpendingLimit = spendingLimit;
+    }
+
+    public static Result<PurchaseRequest> Create(
+        string? requester, IEnumerable<PurchaseLine>? lines, decimal spendingLimit)
+    {
+        if (string.IsNullOrWhiteSpace(requester))
+            return Result<PurchaseRequest>.Failure("A requester is required.");
+
+        if (lines is null)
+            return Result<PurchaseRequest>.Failure("Request lines are required.");
+
+        var snapshot = lines.ToArray();
+
+        if (snapshot.Length == 0)
+            return Result<PurchaseRequest>.Failure("A request needs at least one line.");
+
+        if (snapshot.Any(line => line is null))
+            return Result<PurchaseRequest>.Failure("A request line cannot be missing.");
+
+        if (spendingLimit <= 0)
+            return Result<PurchaseRequest>.Failure("Spending limit must be positive.");
+
+        return Result<PurchaseRequest>.Success(
+            new PurchaseRequest(
+                requester.Trim(), Array.AsReadOnly(snapshot), spendingLimit));
+    }
+}
+
+FILE: src/PurchaseRequests.Cli/IRequestSummaryWriter.cs
+using PurchaseRequests.Domain;
+
+namespace PurchaseRequests.Cli;
+
+public interface IRequestSummaryWriter
+{
+    Task WriteAsync(PurchaseRequest request, CancellationToken cancellationToken);
+}
+
+FILE: src/PurchaseRequests.Cli/ConsoleRequestSummaryWriter.cs
+using System.Globalization;
+using PurchaseRequests.Domain;
+
+namespace PurchaseRequests.Cli;
+
+public sealed class ConsoleRequestSummaryWriter : IRequestSummaryWriter
+{
+    public Task WriteAsync(
+        PurchaseRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var total = request.Total.ToString("0.00", CultureInfo.InvariantCulture);
+        var text = $"Request by {request.Requester}: {request.Lines.Count} lines; "
+            + $"total {total}; within limit {request.FitsLimit}";
+
+        return Console.Out.WriteLineAsync(text.AsMemory(), cancellationToken);
+    }
+}
+
+FILE: src/PurchaseRequests.Cli/Program.cs
+using System.Globalization;
+using PurchaseRequests.Cli;
+using PurchaseRequests.Domain;
+
+var pens = PurchaseLine.Create("Pens", 3, 40m);
+var keyboards = PurchaseLine.Create("Keyboards", 2, 90m);
+
+if (pens.Value is not { } pensLine ||
+    keyboards.Value is not { } keyboardsLine)
+{
+    Console.Error.WriteLine(pens.Error ?? keyboards.Error);
+    return;
+}
+
+var created = PurchaseRequest.Create(
+    "Maya", new[] { pensLine, keyboardsLine }, 500m);
+
+if (created.Value is not { } request)
+{
+    Console.Error.WriteLine(created.Error);
+    return;
+}
+
+Console.WriteLine(
+    $"Total: {request.Total.ToString("0.00", CultureInfo.InvariantCulture)}");
+Console.WriteLine($"Within limit: {request.FitsLimit}");
+
+var invalid = PurchaseRequest.Create(
+    "Maya", Array.Empty<PurchaseLine>(), 500m);
+Console.WriteLine($"Invalid request: {invalid.Error}");
+
+IRequestSummaryWriter writer = new ConsoleRequestSummaryWriter();
+using var stop = new CancellationTokenSource();
+Console.CancelKeyPress += (_, eventArgs) =>
+{
+    eventArgs.Cancel = true;
+    stop.Cancel();
+};
+
+try
+{
+    await writer.WriteAsync(request, stop.Token);
+}
+catch (OperationCanceledException) when (stop.IsCancellationRequested)
+{
+    Console.WriteLine("Summary write canceled.");
+}
+catch (IOException ex)
+{
+    Console.Error.WriteLine($"Summary write failed: {ex.Message}");
+}
+
+From the solution folder, build and run:
+
+dotnet build PurchaseRequests.slnx
+dotnet run --project src/PurchaseRequests.Cli/PurchaseRequests.Cli.csproj
+
+For the supplied example inputs, the intended application output is:
+
+Total: 300.00
+Within limit: True
+Invalid request: A request needs at least one line.
+Request by Maya: 2 lines; total 300.00; within limit True
+
+Verified course plan date: 2026-11-04

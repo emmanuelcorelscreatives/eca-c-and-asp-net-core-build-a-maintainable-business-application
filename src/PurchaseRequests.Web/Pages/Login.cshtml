@@ -1,0 +1,21 @@
+@page
+@model PurchaseRequests.Web.Pages.LoginModel
+<!doctype html><html lang="en"><head><title>Local fixture sign-in</title></head><body>
+<h1>Local ASP.NET Core Identity sign-in</h1>
+<p>Use disposable @@example.test accounts only. Do not reuse a real password.</p>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <p>Signed in as @User.Identity.Name.</p>
+    <form method="post" asp-page-handler="Logout"><button>Sign out</button></form>
+    <a href="/Admin/Requests">Review requests</a>
+}
+else
+{
+    <form method="post">
+        <div asp-validation-summary="All" role="alert"></div>
+        <label for="email">Fixture email</label><input id="email" name="Email" type="email" autocomplete="username" required>
+        <label for="password">Fixture password</label><input id="password" name="Password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required>
+        <button>Sign in</button>
+    </form>
+}
+</body></html>

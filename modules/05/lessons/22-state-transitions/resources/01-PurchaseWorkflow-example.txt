@@ -1,0 +1,76 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 22: State transitions
+Resource: PurchaseWorkflow example
+Purpose: Complete Program.cs for the demonstrated transition sequence.
+
+var request = new PurchaseRequest();
+
+Show("Approve a draft", request, RequestAction.Approve);
+Show("Submit draft", request, RequestAction.Submit);
+Show("Submit twice", request, RequestAction.Submit);
+Show("Reject submitted", request, RequestAction.Reject);
+Show("Revise rejected", request, RequestAction.Revise);
+Show("Submit revised", request, RequestAction.Submit);
+Show("Approve submitted", request, RequestAction.Approve);
+Show("Reject approved", request, RequestAction.Reject);
+Show("Approve twice", request, RequestAction.Approve);
+
+static void Show(string label, PurchaseRequest request, RequestAction action)
+{
+    TransitionResult result = request.TryApply(action);
+    string outcome = result.Succeeded ? "accepted" : result.ErrorCode!;
+    Console.WriteLine($"{label}: {outcome}; status={result.Status}");
+}
+
+public enum RequestStatus
+{
+    Draft,
+    Submitted,
+    Approved,
+    Rejected
+}
+
+public enum RequestAction
+{
+    Submit,
+    Approve,
+    Reject,
+    Revise
+}
+
+public readonly record struct TransitionResult(
+    bool Succeeded,
+    RequestStatus Status,
+    string? ErrorCode);
+
+public sealed class PurchaseRequest
+{
+    public RequestStatus Status { get; private set; } = RequestStatus.Draft;
+
+    public TransitionResult TryApply(RequestAction action)
+    {
+        RequestStatus? target = (Status, action) switch
+        {
+            (RequestStatus.Draft, RequestAction.Submit) => RequestStatus.Submitted,
+            (RequestStatus.Submitted, RequestAction.Approve) => RequestStatus.Approved,
+            (RequestStatus.Submitted, RequestAction.Reject) => RequestStatus.Rejected,
+            (RequestStatus.Rejected, RequestAction.Revise) => RequestStatus.Draft,
+            _ => null
+        };
+
+        if (target is null)
+        {
+            return new TransitionResult(false, Status, "invalid_transition");
+        }
+
+        Status = target.Value;
+        return new TransitionResult(true, Status, null);
+    }
+}
+
+Create and run from a terminal:
+dotnet new console --name PurchaseWorkflow
+cd PurchaseWorkflow
+Replace Program.cs with the code above.
+dotnet run
+
+Verified course plan date: 2026-11-04

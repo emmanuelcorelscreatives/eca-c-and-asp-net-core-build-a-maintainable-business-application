@@ -1,0 +1,67 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 33: Integration tests
+Resource: PurchaseRequests.Api/Program.cs
+Purpose: Provide the small, complete purchase-request endpoint and database model used by the demonstration.
+
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<PurchaseDbContext>(options =>
+    options.UseSqlite("Data Source=purchase-requests.db"));
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie();
+builder.Services.AddAuthorization();
+
+var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapPost("/requests", async (
+    CreateRequest input,
+    ClaimsPrincipal user,
+    PurchaseDbContext db,
+    CancellationToken ct) =>
+{
+    var requesterId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrEmpty(requesterId))
+        return Results.Unauthorized();
+
+    var request = new PurchaseRequest
+    {
+        Id = Guid.NewGuid(),
+        Title = input.Title,
+        RequesterId = requesterId,
+        Status = "Draft"
+    };
+
+    db.Requests.Add(request);
+    await db.SaveChangesAsync(ct);
+
+    return Results.Created($"/requests/{request.Id}",
+        new { request.Id, request.Status });
+}).RequireAuthorization();
+
+app.Run();
+
+public partial class Program { }
+
+public sealed record CreateRequest(string Title);
+
+public sealed class PurchaseRequest
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string RequesterId { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+}
+
+public sealed class PurchaseDbContext(DbContextOptions<PurchaseDbContext> options)
+    : DbContext(options)
+{
+    public DbSet<PurchaseRequest> Requests => Set<PurchaseRequest>();
+}
+
+Verified course plan date: 2026-11-04

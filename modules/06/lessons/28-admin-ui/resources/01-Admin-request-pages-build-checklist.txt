@@ -1,0 +1,31 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 28: Admin UI
+Resource: Admin request pages build checklist
+Purpose: Keep the list, detail page, review form, and application connection consistent while implementing the demonstration.
+
+Application connection
+[ ] Register Razor Pages and map them alongside existing endpoints.
+[ ] Apply the existing staff page-access policy to the entire administrative requests folder.
+[ ] Connect page reads to existing application queries; pass the signed-in user where visibility depends on identity.
+[ ] Connect decisions to the existing review operation; pass the authenticated server-side user, never a posted actor field.
+[ ] Translate application field errors and request-level errors into separate feedback. Do not reimplement approval rules in a page model.
+
+List page
+[ ] Store the optional search term and display it in a labelled get form.
+[ ] Show request number, requester, status, and total from the returned rows.
+[ ] Link each number to its detail page using the returned request ID.
+[ ] Show a clear empty-results message.
+
+Detail page
+[ ] Load the detail using its route ID and the signed-in user; return not found when there is no viewable detail.
+[ ] Show request lines and existing attributable history as well as the request summary.
+[ ] Offer review controls only when the application says they are appropriate; keep server enforcement on every submission.
+
+Review form
+[ ] Bind only Reason, with a required message and a length limit.
+[ ] Route Approve and Reject buttons to their respective post handlers, both calling one shared review method.
+[ ] If ModelState is invalid, reload the detail and return the page without calling the decision operation.
+[ ] Show Reason errors beside Reason and request-level errors in a summary.
+[ ] On an accepted decision, show a short confirmation after redirecting to freshly loaded detail.
+[ ] On a rejected decision, reload the detail, retain the entered reason, and display the returned error.
+
+Verified course plan date: 2026-11-04

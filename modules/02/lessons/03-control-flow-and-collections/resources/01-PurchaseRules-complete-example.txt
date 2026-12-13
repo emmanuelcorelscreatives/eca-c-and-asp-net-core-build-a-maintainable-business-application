@@ -1,0 +1,110 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 3: Control flow and collections
+Resource: PurchaseRules complete example
+Purpose: A complete Program.cs and the commands needed to repeat the in-memory calculation and branch checks.
+
+Create and enter the project folder:
+
+dotnet --version
+mkdir PurchaseRules
+cd PurchaseRules
+dotnet new console --framework net10.0
+
+Replace Program.cs with:
+
+using System.Linq;
+
+var lines = new List<PurchaseLine>
+{
+    new("Laptop stand", 2, 35.50m, false),
+    new("Monitor", 1, 210.00m, true)
+};
+
+lines.Add(new("Cable", 3, 12.25m, false));
+
+PrintSummary("Main request", lines, 300m);
+PrintSummary("Empty request", new List<PurchaseLine>(), 300m);
+PrintSummary("Invalid request", new List<PurchaseLine>
+{
+    new("Adapter", 0, 15.00m, false)
+}, 300m);
+PrintSummary("Exact budget", new List<PurchaseLine>
+{
+    new("Office chair", 1, 300.00m, false)
+}, 300m);
+PrintSummary("Under budget", new List<PurchaseLine>
+{
+    new("Notebook", 2, 4.00m, false)
+}, 300m);
+PrintSummary("Two urgent lines", new List<PurchaseLine>
+{
+    new("Mouse", 1, 20.00m, true),
+    new("Keyboard", 1, 40.00m, true)
+}, 300m);
+
+static void PrintSummary(string name, List<PurchaseLine> lines, decimal budget)
+{
+    Console.WriteLine($"\n{name}");
+    Console.WriteLine($"Lines: {lines.Count}");
+
+    if (lines.Count == 0)
+    {
+        Console.WriteLine("Decision: Empty request");
+        return;
+    }
+
+    if (lines.Any(line => line.Quantity <= 0 || line.UnitPrice < 0m))
+    {
+        Console.WriteLine("Decision: Invalid line");
+        return;
+    }
+
+    decimal total = 0m;
+    int urgentCount = 0;
+
+    foreach (var line in lines)
+    {
+        decimal lineTotal = line.Quantity * line.UnitPrice;
+        total += lineTotal;
+        if (line.IsUrgent) urgentCount++;
+
+        Console.WriteLine($"{line.Item}: {line.Quantity} x {line.UnitPrice:0.00} = {lineTotal:0.00}");
+    }
+
+    string urgency = urgentCount switch
+    {
+        0 => "No urgent lines",
+        1 => "One urgent line",
+        _ => "Multiple urgent lines"
+    };
+
+    Console.WriteLine($"Total: {total:0.00}");
+    Console.WriteLine($"Urgency: {urgency}");
+
+    if (total > budget)
+    {
+        Console.WriteLine("Decision: Over budget");
+    }
+    else if (urgentCount > 0)
+    {
+        Console.WriteLine("Decision: Within budget; urgent line");
+    }
+    else
+    {
+        Console.WriteLine("Decision: Within budget");
+    }
+
+    foreach (var line in lines.Where(line => line.IsUrgent))
+    {
+        Console.WriteLine($"Urgent item: {line.Item}");
+    }
+}
+
+record PurchaseLine(string Item, int Quantity, decimal UnitPrice, bool IsUrgent);
+
+Run from the PurchaseRules folder:
+
+dotnet run
+
+Check the calculations against the sample data: the main request totals 317.75, the exact-budget request totals 300.00, the under-budget request totals 8.00, and the two-urgent-lines request totals 60.00. The empty and invalid requests take their early decision branches without a total.
+
+Verified course plan date: 2026-11-04

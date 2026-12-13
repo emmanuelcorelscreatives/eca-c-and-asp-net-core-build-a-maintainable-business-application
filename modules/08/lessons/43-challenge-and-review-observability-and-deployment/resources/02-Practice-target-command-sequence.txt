@@ -1,0 +1,31 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 43: Challenge and review: Observability and deployment
+Resource: Practice-target command sequence
+Purpose: A command reference for the Docker Compose and PostgreSQL practice target. Docker’s Compose and inspect documentation, PostgreSQL’s psql documentation, and Entity Framework Core’s migration-history documentation support the commands and interpretation. ([docs.docker.com](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation?utm_source=openai))
+
+Use only on the isolated practice target described in the lesson. Enter image references, base address, database user, and database name from its existing deployment record. Confirm the previous image’s database compatibility before seeding the change. Run the authenticated purchase-request smoke test exactly as documented for that deployment.
+
+read -r -p 'Expected image reference: ' EXPECTED_IMAGE
+read -r -p 'Previous tested image reference: ' PREVIOUS_IMAGE
+read -r -p 'Base URL: ' BASE_URL
+read -r -p 'Database user: ' DB_USER
+read -r -p 'Database name: ' DB_NAME
+
+docker compose ps
+curl -i "$BASE_URL/health/ready"
+docker inspect --format '{{.Config.Image}} {{.Image}}' "$(docker compose ps -q app)"
+docker compose exec -T db psql -U "$DB_USER" -d "$DB_NAME" -c 'SELECT "MigrationId", "ProductVersion" FROM "__EFMigrationsHistory" ORDER BY "MigrationId";'
+
+test "$PREVIOUS_IMAGE" != "$EXPECTED_IMAGE"
+export APP_IMAGE="$PREVIOUS_IMAGE"
+docker compose up -d --no-deps app
+
+Repeat image inspection, migration query, readiness check, and the documented purchase-request smoke test. Inspect relevant logs:
+docker compose logs --timestamps --tail 100 app
+
+After applying the documented recovery decision:
+export APP_IMAGE="$EXPECTED_IMAGE"
+docker compose up -d --no-deps app
+
+Repeat image inspection, migration query, readiness check, and the same purchase-request smoke test. Preserve their actual outputs alongside the baseline and investigation results.
+
+Verified course plan date: 2026-11-04

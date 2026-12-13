@@ -1,0 +1,7 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 36: Guided build: Testing and maintainable design
+Resource: Technical source notes
+Purpose: Ground the demonstration’s framework and tooling choices.
+
+Microsoft’s ASP.NET Core integration-testing guidance describes WebApplicationFactory, test service substitution, authentication handlers, and exposing a top-level Program entry point. ([learn.microsoft.com](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests?view=aspnetcore-10.0&utm_source=openai)) EF Core documents application-managed concurrency tokens, including GUID tokens for SQLite. ([learn.microsoft.com](https://learn.microsoft.com/da-dk/ef/core/saving/concurrency?utm_source=openai)) EF Core explains why SQLite test databases need deliberate lifetime and isolation, and why SQLite is not identical to every production provider. ([learn.microsoft.com](https://learn.microsoft.com/ef/core/testing/testing-without-the-database?utm_source=openai)) ASP.NET Core documents the field-error response produced by Results.ValidationProblem. ([learn.microsoft.com](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.results.validationproblem?utm_source=openai)) The .NET 10 SDK creates an .slnx file for dotnet new sln, and dotnet test runs solution test projects. ([learn.microsoft.com](https://learn.microsoft.com/en-us/dotnet/core/compatibility/sdk/10.0/dotnet-new-sln-slnx-default?utm_source=openai))
+
+Verified course plan date: 2026-11-04

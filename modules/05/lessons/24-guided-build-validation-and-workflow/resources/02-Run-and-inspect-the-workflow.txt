@@ -1,0 +1,42 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 24: Guided build: Validation and workflow
+Resource: Run and inspect the workflow
+Purpose: Set up the separate reference project and make the successful and prohibited requests shown in the lesson.
+
+Run in a Bash terminal. The .NET 10 SDK and the EF Core command-line tool are prerequisites. If following within your existing application, keep its project setup and apply its existing migration instead of creating this separate project.
+
+dotnet new web -n PurchaseWorkflow -f net10.0
+cd PurchaseWorkflow
+dotnet add package Microsoft.EntityFrameworkCore.Sqlite --version 10.*
+dotnet add package Microsoft.EntityFrameworkCore.Design --version 10.*
+
+Replace Program.cs with the accompanying reference file. With a compatible dotnet-ef tool installed:
+
+dotnet ef migrations add InitialWorkflow
+dotnet ef database update
+dotnet run --urls http://localhost:5050
+
+In a second Bash terminal, in the project directory:
+
+curl -i -X POST http://localhost:5050/requests -H 'Content-Type: application/json' -d '{"item":"Monitor","quantity":2,"unitPrice":199.00}'
+
+Read the generated ID in that response. Substitute it in the following assignment; do not type the angle brackets:
+
+REQUEST_ID=<generated-id>
+curl -i "http://localhost:5050/requests/$REQUEST_ID"
+curl -i -X POST "http://localhost:5050/requests/$REQUEST_ID/submit" -H 'Content-Type: application/json' -d '{"reason":"Ready for review"}'
+curl -i "http://localhost:5050/requests/$REQUEST_ID"
+curl -i -X POST "http://localhost:5050/requests/$REQUEST_ID/approve" -H 'Content-Type: application/json' -d '{"reason":"Within the review limit"}'
+curl -i "http://localhost:5050/requests/$REQUEST_ID"
+
+Repeat approval, then inspect the unchanged request:
+
+curl -i -X POST "http://localhost:5050/requests/$REQUEST_ID/approve" -H 'Content-Type: application/json' -d '{"reason":"Within the review limit"}'
+curl -i "http://localhost:5050/requests/$REQUEST_ID"
+
+Optional boundary check on the already approved request; this invalid reason should be rejected before workflow processing:
+
+curl -i -X POST "http://localhost:5050/requests/$REQUEST_ID/approve" -H 'Content-Type: application/json' -d '{"reason":" "}'
+
+For a rejection, create another request, copy its new ID into REQUEST_ID, submit it, then call the reject route with a reason and fetch it again. Keep the responses from your actual run rather than assuming IDs or timestamps.
+
+Verified course plan date: 2026-11-04

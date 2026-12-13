@@ -1,0 +1,85 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 27: Policy authorization
+Resource: Purchase-request authorization implementation notes
+Purpose: Provide the policy and handler code, plus precise insertion points for an application that already has authentication, persistence, and an approval workflow.
+
+Use these examples with an existing PurchaseRequest entity whose Id is int and RequesterId is string. The signed-in user's stable ID must be available as ClaimTypes.NameIdentifier, and the trusted identity setup must issue the Reviewer role. Keep the application's existing authentication registration and approval workflow. Substitute its actual context and workflow type names where necessary.
+
+In Program.cs, before builder.Build():
+
+using Microsoft.AspNetCore.Authorization;
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("ReviewerOnly", policy => policy
+        .RequireAuthenticatedUser()
+        .RequireRole("Reviewer"))
+    .AddPolicy("CanViewRequest", policy => policy
+        .RequireAuthenticatedUser()
+        .AddRequirements(new ViewRequestRequirement()))
+    .AddPolicy("CanApproveRequest", policy => policy
+        .RequireAuthenticatedUser()
+        .RequireRole("Reviewer")
+        .AddRequirements(new NotRequesterRequirement()));
+
+builder.Services.AddSingleton<IAuthorizationHandler, ViewRequestHandler>();
+builder.Services.AddSingleton<IAuthorizationHandler, NotRequesterHandler>();
+
+In PurchaseRequestAuthorizationHandlers.cs, using the namespace containing your PurchaseRequest entity:
+
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+
+public sealed class ViewRequestRequirement : IAuthorizationRequirement;
+public sealed class NotRequesterRequirement : IAuthorizationRequirement;
+
+public sealed class ViewRequestHandler
+    : AuthorizationHandler<ViewRequestRequirement, PurchaseRequest>
+{
+    protected override Task HandleRequirementAsync(
+        AuthorizationHandlerContext context,
+        ViewRequestRequirement requirement,
+        PurchaseRequest resource)
+    {
+        var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is not null &&
+            (userId == resource.RequesterId || context.User.IsInRole("Reviewer")))
+        {
+            context.Succeed(requirement);
+        }
+
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class NotRequesterHandler
+    : AuthorizationHandler<NotRequesterRequirement, PurchaseRequest>
+{
+    protected override Task HandleRequirementAsync(
+        AuthorizationHandlerContext context,
+        NotRequesterRequirement requirement,
+        PurchaseRequest resource)
+    {
+        var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is not null && userId != resource.RequesterId)
+        {
+            context.Succeed(requirement);
+        }
+
+        return Task.CompletedTask;
+    }
+}
+
+In the existing Minimal API approval handler, place this guard after loading the stored request and before calling the existing approval workflow:
+
+if (request is null) return Results.NotFound();
+
+var permission = await authorization.AuthorizeAsync(
+    user, request, "CanApproveRequest");
+if (!permission.Succeeded) return Results.Forbid();
+
+// Only here invoke the application's existing approval operation.
+
+The handler receives the authenticated ClaimsPrincipal user and injected IAuthorizationService authorization. On its MapPost route, add .RequireAuthorization("ReviewerOnly"). On the request-detail MapGet route, add .RequireAuthorization(), then load the request, call authorization.AuthorizeAsync(user, request, "CanViewRequest"), and return Results.Forbid() if it fails. For a .NET 10 cookie-authenticated API route group that must report status codes rather than redirects, apply .DisableCookieRedirect() to that group.
+
+Direct-call check: With the application listening at http://localhost:5000, replace 17 below with an existing submitted request ID. Run: curl -i -X POST http://localhost:5000/api/purchase-requests/17/approve. Without credentials, inspect the returned HTTP status. For signed-in accounts, send this same-origin command in browser Developer Tools Console: fetch('/api/purchase-requests/17/approve', { method: 'POST' }).then(r => console.log(r.status)). Compare a non-reviewer, a reviewer who owns the request, and a reviewer who does not own it. Never treat a successful authorization decision as proof that the existing workflow approved the request; inspect its actual response and stored state.
+
+Verified course plan date: 2026-11-04

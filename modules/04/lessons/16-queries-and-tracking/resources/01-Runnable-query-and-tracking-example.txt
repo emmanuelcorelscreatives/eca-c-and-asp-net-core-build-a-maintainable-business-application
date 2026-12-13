@@ -1,0 +1,148 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 16: Queries and tracking
+Resource: Runnable query-and-tracking example
+Purpose: Reproduce the focused read and tracked update against a temporary SQLite database.
+
+Run these commands with a .NET 10 SDK installed:
+
+dotnet new console --framework net10.0 -n QueryTrackingDemo
+cd QueryTrackingDemo
+dotnet add package Microsoft.EntityFrameworkCore.Sqlite --version 10.0.0
+
+Replace Program.cs with the following complete file, then run dotnet run. The SQLite database exists only while the program's connection is open.
+
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+await using var connection = new SqliteConnection("Data Source=:memory:");
+await connection.OpenAsync();
+
+var options = new DbContextOptionsBuilder<PurchasingDbContext>()
+    .UseSqlite(connection)
+    .Options;
+
+int requestId;
+await using (var seedContext = new PurchasingDbContext(options))
+{
+    await seedContext.Database.EnsureCreatedAsync();
+
+    var request = new PurchaseRequest
+    {
+        Title = "Office supplies",
+        Lines =
+        [
+            new RequestLine { Description = "Paper", Quantity = 4 },
+            new RequestLine { Description = "Pens", Quantity = 2 },
+            new RequestLine
+            {
+                Description = "Canceled binder",
+                Quantity = 1,
+                IsCanceled = true
+            }
+        ]
+    };
+
+    seedContext.Requests.Add(request);
+    await seedContext.SaveChangesAsync();
+    requestId = request.Id;
+}
+
+await using (var readContext = new PurchasingDbContext(options))
+{
+    var readQuery = readContext.Requests
+        .AsNoTracking()
+        .Where(r => r.Id == requestId)
+        .Select(r => new RequestView
+        {
+            Id = r.Id,
+            Title = r.Title,
+            Lines = r.Lines
+                .Where(line => !line.IsCanceled)
+                .OrderBy(line => line.Id)
+                .Select(line => new RequestLineView
+                {
+                    Id = line.Id,
+                    Description = line.Description,
+                    Quantity = line.Quantity
+                })
+                .ToList()
+        });
+
+    Console.WriteLine(readQuery.ToQueryString());
+    var view = await readQuery.SingleOrDefaultAsync();
+
+    if (view is null)
+    {
+        Console.WriteLine("Request not found.");
+    }
+    else
+    {
+        Console.WriteLine($"Request: {view.Id} - {view.Title}");
+        foreach (var line in view.Lines)
+        {
+            Console.WriteLine($"Line: {line.Description}, quantity {line.Quantity}");
+        }
+        Console.WriteLine($"Active line count: {view.Lines.Count}");
+    }
+
+    Console.WriteLine($"Read tracker entries: {readContext.ChangeTracker.Entries().Count()}");
+}
+
+await using (var updateContext = new PurchasingDbContext(options))
+{
+    var toEdit = await updateContext.Requests
+        .SingleAsync(r => r.Id == requestId);
+
+    Console.WriteLine($"Tracked before edit: {updateContext.ChangeTracker.Entries().Count()}");
+    toEdit.Title = "Office supplies - revised";
+    await updateContext.SaveChangesAsync();
+}
+
+await using (var verifyContext = new PurchasingDbContext(options))
+{
+    var savedTitle = await verifyContext.Requests
+        .AsNoTracking()
+        .Where(r => r.Id == requestId)
+        .Select(r => r.Title)
+        .SingleAsync();
+
+    Console.WriteLine($"Title from fresh context: {savedTitle}");
+}
+
+public sealed class PurchasingDbContext(DbContextOptions<PurchasingDbContext> options)
+    : DbContext(options)
+{
+    public DbSet<PurchaseRequest> Requests => Set<PurchaseRequest>();
+    public DbSet<RequestLine> RequestLines => Set<RequestLine>();
+}
+
+public sealed class PurchaseRequest
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public List<RequestLine> Lines { get; set; } = [];
+}
+
+public sealed class RequestLine
+{
+    public int Id { get; set; }
+    public int PurchaseRequestId { get; set; }
+    public string Description { get; set; } = "";
+    public int Quantity { get; set; }
+    public bool IsCanceled { get; set; }
+}
+
+public sealed class RequestView
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public List<RequestLineView> Lines { get; set; } = [];
+}
+
+public sealed class RequestLineView
+{
+    public int Id { get; set; }
+    public string Description { get; set; } = "";
+    public int Quantity { get; set; }
+}
+
+Verified course plan date: 2026-11-04

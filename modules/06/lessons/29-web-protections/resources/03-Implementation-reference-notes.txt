@@ -1,0 +1,7 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 29: Web protections
+Resource: Implementation reference notes
+Purpose: Identify the product documentation behind the lesson’s implementation details.
+
+ASP.NET Core documents automatic Razor Pages antiforgery protection, Form Tag Helper token generation, and the explicit-token helper for forms that need it. ([learn.microsoft.com](https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery?view=aspnetcore-10.0)) Named Razor Pages handlers are selected through `asp-page-handler` and corresponding `OnPost` methods. ([learn.microsoft.com](https://learn.microsoft.com/en-us/aspnet/core/razor-pages/index?utm_source=openai)) Razor encodes ordinary string output; untrusted input should remain encoded when displayed. ([learn.microsoft.com](https://learn.microsoft.com/en-us/aspnet/core/security/cross-site-scripting?view=aspnetcore-10.0&utm_source=openai)) `Html.Raw` bypasses that encoding and should not be used with unsanitized user input. ([learn.microsoft.com](https://learn.microsoft.com/en-ie/aspnet/core/mvc/views/razor?view=aspnetcore-5.0&utm_source=openai)) Chrome documents deleting a page element in Elements and inspecting request status and form data in Network. ([developer.chrome.com](https://developer.chrome.com/docs/devtools/dom?utm_source=openai))
+
+Verified course plan date: 2026-11-04

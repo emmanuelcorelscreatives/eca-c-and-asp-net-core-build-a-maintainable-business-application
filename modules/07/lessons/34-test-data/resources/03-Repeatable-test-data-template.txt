@@ -1,0 +1,65 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 34: Test data
+Resource: Repeatable test data template
+Purpose: A compact reference for deterministic identifiers, users, time, builders, and per-test fixture ownership.
+
+TestData.cs
+
+internal static class TestData
+{
+    public static readonly DateTimeOffset UtcNow =
+        new(2026, 1, 15, 14, 0, 0, TimeSpan.Zero);
+
+    public const string RequesterId = "requester-001";
+    public const string ApproverId = "approver-001";
+
+    public static Guid RequestId(int value) =>
+        Guid.Parse($"10000000-0000-0000-0000-{value:D12}");
+}
+
+Example test shape
+
+[Fact]
+public async Task submit_changes_own_draft_to_submitted()
+{
+    await using var scenario =
+        await PurchaseRequestScenario.StartAsync(TestData.RequesterId);
+
+    var request = new CreatePurchaseRequestBuilder()
+        .WithId(TestData.RequestId(201))
+        .Build();
+
+    await scenario.CreateAsync(request);
+    scenario.Clock.Advance(TimeSpan.FromHours(2));
+
+    var response = await scenario.Client.PostAsync(
+        $"/api/purchase-requests/{request.Id}/submit",
+        null);
+
+    Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+    var saved = await scenario.GetAsync(request.Id);
+    Assert.Equal("Submitted", saved.Status);
+    Assert.Equal(TestData.UtcNow.AddHours(2), saved.SubmittedAt);
+}
+
+Fixture ownership pattern
+
+internal sealed class PurchaseRequestScenario : IAsyncDisposable
+{
+    private readonly SqliteConnection _connection;
+    private readonly TestApplicationFactory _factory;
+
+    public HttpClient Client { get; }
+    public FakeTimeProvider Clock { get; }
+
+    public async ValueTask DisposeAsync()
+    {
+        Client.Dispose();
+        await _factory.DisposeAsync();
+        await _connection.DisposeAsync();
+    }
+}
+
+Adapt request, response, database-context, factory, and endpoint type names to the names already used by the application.
+
+Verified course plan date: 2026-11-04

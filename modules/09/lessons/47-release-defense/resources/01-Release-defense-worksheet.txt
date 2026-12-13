@@ -1,0 +1,77 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 47: Release defense
+Resource: Release defense worksheet
+Purpose: Provides a reusable structure for connecting each major release decision to its reason, alternatives, evidence, assumptions, limitations, and revisit trigger.
+
+# Release Defense
+
+## Release identity
+
+- Release version: [exact version]
+- Source commit: [exact commit identifier]
+- Target environment: [environment name]
+- Evidence date: [date and time]
+- Artifact location: [path or release record]
+- Running version evidence: [endpoint, log, or platform record]
+
+## Evidence index
+
+| ID | Artifact or command | Environment | Supported conclusion | Evidence location |
+|---|---|---|---|---|
+| E1 | Source identity | Local or build environment | Identifies the source used for this release | [location] |
+| E2 | Release test transcript | Test environment | Supports the tested behavior recorded in the transcript | [location] |
+| E3 | Publish transcript and manifest | Build environment | Identifies the produced deployment artifact | [location] |
+| E4 | Deployment and smoke-test record | Target environment | Supports that the identified artifact started and served the tested path | [location] |
+| E5 | Migration or schema-change record | Database test or target environment | Identifies the schema procedure and observed result | [location] |
+| E6 | Recovery rehearsal record | Named rehearsal environment | Supports the rehearsed recovery or forward-fix procedure | [location] |
+
+## Decision worksheet
+
+Complete one row for every major release decision.
+
+| Area | Decision | Pressure or reason | Considered alternative | Why the alternative was not selected | Evidence IDs | Assumptions | Unresolved limitation | Revisit trigger |
+|---|---|---|---|---|---|---|---|---|
+| Architecture | [chosen project and dependency boundaries] | [responsibilities that must remain independently testable or replaceable] | [reasonable alternative] | [specific tradeoff] | [IDs] | [conditions relied upon] | [known cost or boundary] | [condition that would justify reconsideration] |
+| Persistence | [data-access and migration approach] | [data integrity and release needs] | [reasonable alternative] | [specific tradeoff] | [IDs] | [provider or environment assumptions] | [known boundary] | [revisit condition] |
+| Concurrency | [stale-update handling] | [business effect of competing updates] | [last-write-wins, locking, or another considered approach] | [specific tradeoff] | [IDs] | [expected conflict pattern] | [resolution behavior not supplied] | [revisit condition] |
+| Workflow | [state and transition enforcement] | [consistency needed across entry points] | [endpoint- or UI-owned status changes] | [specific tradeoff] | [IDs] | [workflow scope assumption] | [unsupported workflow variation] | [revisit condition] |
+| Access | [authentication and authorization enforcement] | [identity and server-side permission needs] | [reasonable alternative] | [specific tradeoff] | [IDs] | [identity-provider assumption] | [unverified identity environment or role administration boundary] | [revisit condition] |
+| Testing | [unit, integration, and smoke-test balance] | [fast rule feedback and boundary verification] | [browser-only or integration-only testing] | [specific tradeoff] | [IDs] | [test-environment assumptions] | [unexercised service or environment] | [revisit condition] |
+| Observability | [structured logs, correlation, readiness, and selected measurements] | [diagnosis and operating needs] | [plain text logs or process-only health] | [specific tradeoff] | [IDs] | [monitoring environment assumption] | [alert, retention, or dashboard boundary] | [revisit condition] |
+| Deployment | [artifact and configuration method] | [repeatability and environment separation] | [reasonable alternative] | [specific tradeoff] | [IDs] | [platform assumption] | [unverified target behavior] | [revisit condition] |
+| Recovery | [restore, compatible rollback, or forward-fix procedure] | [failed-change response] | [improvised recovery] | [specific tradeoff] | [IDs] | [backup and access assumptions] | [rehearsal boundary] | [revisit condition] |
+
+## Assumptions and unresolved limitations
+
+| Condition | Type | Consequence if false or encountered | Existing control | Next verification | Owner |
+|---|---|---|---|---|---|
+| [deployment platform supplies required secrets] | Assumption | [startup or dependency failure] | [startup validation or readiness] | [target-environment verification] | [owner] |
+| [target database matches the tested provider and supported version] | Assumption | [provider-specific behavior may differ] | [integration tests and migration rehearsal] | [target compatibility check] | [owner] |
+| [external notification behavior is represented by a simulator] | Assumption | [live provider behavior remains unverified] | [adapter boundary and recorded payload] | [provider test] | [owner] |
+| [recovery was rehearsed only in a test environment] | Limitation | [production timing and access remain unproven] | [documented procedure and evidence] | [scheduled production-like exercise] | [owner] |
+
+## Speaking notes
+
+Use this order for each decision:
+
+1. Decision: State exactly what was selected.
+2. Reason: Name the business or operational pressure that shaped the choice.
+3. Alternative: Name one reasonable option that was considered.
+4. Tradeoff: Explain why the selected option was more appropriate for this release.
+5. Evidence: Identify the artifact, command, test, record, or observation that supports the claim.
+6. Limitation: State what the evidence does not establish or what the release does not support.
+7. Revisit trigger: State when the decision should be reconsidered.
+
+## Final defense order
+
+1. Release identity and supported purchase-request journey.
+2. Architecture and dependency boundaries.
+3. Persistence and concurrency.
+4. Workflow and audit history.
+5. Authentication and authorization.
+6. Testing strategy.
+7. Observability.
+8. Deployment and database-change method.
+9. Recovery plan and rehearsal evidence.
+10. Assumptions, unresolved limitations, and next verification actions.
+
+Verified course plan date: 2026-11-04

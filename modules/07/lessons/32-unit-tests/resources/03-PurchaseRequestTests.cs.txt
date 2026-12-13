@@ -1,0 +1,110 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 32: Unit tests
+Resource: PurchaseRequestTests.cs
+Purpose: Complete isolated xUnit tests for calculations, invalid actions, unchanged state, and the inclusive approval boundary.
+
+using PurchaseRequests.Domain;
+using Xunit;
+
+namespace PurchaseRequests.Domain.Tests;
+
+public sealed class PurchaseRequestTests
+{
+    [Fact]
+    public void Total_MultipliesQuantityAndAddsLines()
+    {
+        var request = new PurchaseRequest();
+        request.AddLine(2, 12.50m);
+        request.AddLine(1, 5.00m);
+
+        var total = request.Total;
+
+        Assert.Equal(30m, total);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void AddLine_WithNonpositiveQuantity_ThrowsWithoutChangingTotal(int quantity)
+    {
+        var request = new PurchaseRequest();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => request.AddLine(quantity, 12.50m));
+
+        Assert.Equal(0m, request.Total);
+    }
+
+    [Fact]
+    public void Submit_WithoutLines_ThrowsAndRemainsDraft()
+    {
+        var request = new PurchaseRequest();
+
+        Assert.Throws<InvalidOperationException>(() => request.Submit());
+
+        Assert.Equal(RequestStatus.Draft, request.Status);
+    }
+
+    [Fact]
+    public void Approve_WhileDraft_ReturnsNotSubmittedAndRemainsDraft()
+    {
+        var request = RequestWithTotalThirty();
+
+        var result = request.Approve(30m);
+
+        Assert.Equal(ApprovalResult.NotSubmitted, result);
+        Assert.Equal(RequestStatus.Draft, request.Status);
+    }
+
+    [Theory]
+    [InlineData(29, ApprovalResult.LimitExceeded, RequestStatus.Submitted)]
+    [InlineData(30, ApprovalResult.Approved, RequestStatus.Approved)]
+    [InlineData(31, ApprovalResult.Approved, RequestStatus.Approved)]
+    public void Approve_RespectsInclusiveLimit(
+        int limit,
+        ApprovalResult expectedResult,
+        RequestStatus expectedStatus)
+    {
+        var request = RequestWithTotalThirty();
+        request.Submit();
+
+        var result = request.Approve(limit);
+
+        Assert.Equal(expectedResult, result);
+        Assert.Equal(expectedStatus, request.Status);
+    }
+
+    [Fact]
+    public void Approve_AfterApproval_ReturnsNotSubmittedAndRemainsApproved()
+    {
+        var request = RequestWithTotalThirty();
+        request.Submit();
+        Assert.Equal(ApprovalResult.Approved, request.Approve(30m));
+
+        var result = request.Approve(30m);
+
+        Assert.Equal(ApprovalResult.NotSubmitted, result);
+        Assert.Equal(RequestStatus.Approved, request.Status);
+    }
+
+    [Fact]
+    public void Approve_AfterRejection_ReturnsNotSubmittedAndRemainsRejected()
+    {
+        var request = RequestWithTotalThirty();
+        request.Submit();
+        request.Reject();
+
+        var result = request.Approve(30m);
+
+        Assert.Equal(ApprovalResult.NotSubmitted, result);
+        Assert.Equal(RequestStatus.Rejected, request.Status);
+    }
+
+    private static PurchaseRequest RequestWithTotalThirty()
+    {
+        var request = new PurchaseRequest();
+        request.AddLine(2, 12.50m);
+        request.AddLine(1, 5.00m);
+        return request;
+    }
+}
+
+Verified course plan date: 2026-11-04

@@ -1,0 +1,23 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 36: Guided build: Testing and maintainable design
+Resource: Build commands
+Purpose: Create the independent demonstration solution and run its suite.
+
+Run in an empty working directory with the .NET 10 SDK:
+
+dotnet new sln -n PurchaseRequests
+dotnet new web -n PurchaseRequests.Api -f net10.0
+dotnet new xunit -n PurchaseRequests.Tests -f net10.0
+dotnet sln PurchaseRequests.slnx add PurchaseRequests.Api/PurchaseRequests.Api.csproj PurchaseRequests.Tests/PurchaseRequests.Tests.csproj
+dotnet add PurchaseRequests.Tests/PurchaseRequests.Tests.csproj reference PurchaseRequests.Api/PurchaseRequests.Api.csproj
+dotnet add PurchaseRequests.Api/PurchaseRequests.Api.csproj package Microsoft.EntityFrameworkCore.Sqlite --version 10.0.0
+dotnet add PurchaseRequests.Tests/PurchaseRequests.Tests.csproj package Microsoft.AspNetCore.Mvc.Testing --version 10.0.0
+
+Replace PurchaseRequests.Api/Program.cs with the supplied file. Add the other supplied .cs files in their named projects. Delete the generated PurchaseRequests.Tests/UnitTest1.cs so it does not add an unrelated template case. Then run:
+
+dotnet test PurchaseRequests.slnx
+
+For a single named case, for example:
+
+dotnet test PurchaseRequests.Tests/PurchaseRequests.Tests.csproj --filter FullyQualifiedName~Stale_update_does_not_replace_approved_request
+
+Verified course plan date: 2026-11-04

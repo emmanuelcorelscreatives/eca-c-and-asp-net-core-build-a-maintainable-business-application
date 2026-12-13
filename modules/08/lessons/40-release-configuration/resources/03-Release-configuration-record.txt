@@ -1,0 +1,27 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 40: Release configuration
+Resource: Release configuration record
+Purpose: Record what was built, which settings were supplied, and what was actually checked without recording secrets.
+
+Application/project:
+Source repository and full revision:
+Source working tree clean at build time? 
+Release version:
+.NET SDK version and global.json policy:
+Target framework and required runtime:
+Dependency lock file committed and locked restore passed? 
+Artifact filename:
+Artifact SHA256:
+Published manifest fields inspected? 
+Target name:
+Configuration key names supplied by target:
+Secret-provider reference or responsible owner; never the secret value:
+Permission to supply target settings checked? 
+Runtime capability checked? 
+Running /release Version and Revision observed:
+Running /release Target observed:
+What the check actually exercised (local folders or named host):
+Record location and date:
+
+Make one target-specific entry per environment. Preserve the original archive and its hash; do not edit an extracted copy and treat it as the same verified artifact.
+
+Verified course plan date: 2026-11-04

@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="../PurchaseRequests.Domain/PurchaseRequests.Domain.csproj"/><PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15"/><PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15"><PrivateAssets>all</PrivateAssets></PackageReference></ItemGroup></Project>

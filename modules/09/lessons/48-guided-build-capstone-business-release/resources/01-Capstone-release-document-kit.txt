@@ -1,0 +1,31 @@
+C# and ASP.NET Core: Build a Maintainable Business Application — Lesson 48: Guided build: Capstone business release
+Resource: Capstone release document kit
+Purpose: Fill in the maintained documents before building the distributable package.
+
+Place these files in release/ and replace every bracketed field with an observed value or a working internal reference. Remove fields that do not apply; do not include secrets.
+
+START-HERE.md
+- Release name and tested target: [name; environment].
+- Source revision: obtained from the package's commit.txt.
+- Required software and tested versions: [list].
+- Configuration: [where to obtain values; how to supply them outside source control].
+- Database preparation and prerequisite data: [exact existing procedure].
+- Test command: dotnet test PurchaseRequests.sln -c Release [adapt solution name].
+- Published application start: [environment procedure and command].
+- Administrative entry point and API route: [actual routes].
+- Test identities: [approved provisioning procedure; no credentials].
+- Acceptance checks: [journey → evidence 03; denied action → evidence 04; other required checks → evidence numbers].
+
+EVIDENCE.md
+For each numbered entry record: check; source commit; tested environment; date and time; action and identity category; expected outcome; observed outcome; captured-file location; sensitive-data review; outstanding discrepancy. Begin with 01 automated tests, 02 deployment/readiness, 03 successful journey, and 04 denied action plus authorized retry. Do not mark a check passed until its observed result is entered.
+
+DECISIONS.md
+For each material decision record: context; chosen design; considered alternative; reason; consequence; actual implementation path; relevant verification; assumption or unresolved limit.
+
+RECOVERY.md
+Record: stop signal; person authorized to act; running-version check; migration-state check; backup and deployment-record locations; previously rehearsed restore, rollback-compatible, or forward-fix steps; post-action acceptance check; incident record location. Refer to the procedure already tested for the target database.
+
+HANDOVER.md
+Record: configuration ownership; start and restart procedure; logs and correlation lookup; readiness check; backup schedule and restore reference; routine test command; recovery reference; escalation route; known limits.
+
+Verified course plan date: 2026-11-04
